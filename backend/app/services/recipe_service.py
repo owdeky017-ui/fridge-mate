@@ -426,6 +426,18 @@ LOCAL_RECIPES: List[Dict[str, object]] = [
 ]
 
 
+USER_PANTRY_ZH = (
+    "生抽、老抽、蚝油、豆瓣酱、料酒、醋、黑胡椒粉、白胡椒粉、"
+    "孜然粉、香叶、玉米淀粉、植物油、橄榄油、盐、糖、清水"
+)
+
+USER_PANTRY_EN = (
+    "light soy sauce, dark soy sauce, oyster sauce, doubanjiang (chili bean paste), "
+    "cooking wine, vinegar, black pepper, white pepper, cumin powder, bay leaves, "
+    "cornstarch, vegetable oil, olive oil, salt, sugar, water"
+)
+
+
 def _build_copy_prompt(
     items: List[ItemResponse],
     language: str,
@@ -433,7 +445,7 @@ def _build_copy_prompt(
     avoided_recent_dishes: List[str],
 ) -> str:
     item_lines = [
-        f"- {item.name} ({item.item_state}, {item.portion} left, expires {item.expiry_date}, {item.days_left}d left)"
+        f"- {item.name} ({item.storage_zone}, {item.item_state}, {item.portion} left, expires {item.expiry_date}, {item.days_left}d left)"
         for item in items
     ]
     joined = "\n".join(item_lines) if item_lines else "- (no items selected)"
@@ -448,13 +460,15 @@ def _build_copy_prompt(
         extra = f"\n口味/时间要求：{pref}" if pref else ""
         return (
             "我人在爱尔兰，家里只有按毫升（ml）标刻度的量勺，炉灶是 Indesit 6 档电磁炉（1–6 档）。\n"
-            "冰箱里有以下快过期的食材/半成品，请帮我推荐 3 道简单快手菜（优先消耗剩余天数最少的食材）。"
-            "要求：\n"
+            f"我家里常备的调料只有：{USER_PANTRY_ZH}。\n"
+            "目前冰箱与冷冻室里有这些食材（优先消耗剩余天数最少的）：\n"
+            f"{joined}{avoid_line}{extra}\n"
+            "请严格遵守以下要求推荐 3 道菜：\n"
+            "- 只能使用上面列出的已有食材和我家里常备的调料，绝对不要要求我没有的主食材、酱汁或香料；\n"
             "- 所有调料、油、水全部用毫升（ml）标清（如 2.5 ml / 5 ml / 15 ml，不要写“几勺/适量”）；\n"
             "- 每一步火候直接写明 Indesit 几档（1–2 档小火，3–4 档中火，5–6 档大火）；\n"
-            "- 明确拆成：1) 备菜（切法/焯水/吸干水）；2) 腌肉或调碗汁（精确 ml 和腌几分钟）；"
-            "3) 下锅炒菜/烹调（档位、分钟数、熟度判断）；4) 做好后冷藏可放几天：\n"
-            f"{joined}{avoid_line}{extra}"
+            "- 明确拆成：1) 备菜（切法/解冻或直接下锅/焯水）；2) 腌肉或调碗汁（精确 ml 和腌几分钟）；"
+            "3) 下锅炒菜/烹调（档位、分钟数、熟度判断）；4) 做好后冷藏可放几天。"
         )
 
     avoid_line = (
@@ -464,12 +478,15 @@ def _build_copy_prompt(
     )
     extra = f"\nExtra preference: {pref}" if pref else ""
     return (
-        "I am cooking at home in Ireland. I only have ml measuring spoons and cook on a 6-level Indesit electric/induction hob (levels 1-6). "
-        "Suggest 3 practical recipes prioritizing these expiring items:\n"
+        "I am cooking at home in Ireland. I only have ml measuring spoons and cook on a 6-level Indesit hob (levels 1-6).\n"
+        f"Seasonings I have on hand (ONLY use these): {USER_PANTRY_EN}.\n"
+        "Ingredients currently in my fridge & freezer (prioritize soonest expiry):\n"
+        f"{joined}{avoid_line}{extra}\n"
+        "Suggest 3 practical recipes with these strict rules:\n"
+        "- ONLY use the listed kitchen ingredients and seasonings I have on hand. Do NOT require any missing meats, veggies, sauces, or spices.\n"
         "- Give ALL seasonings, oil, and liquids strictly in ml (e.g., 2.5 ml, 5 ml, 15 ml — never tbsp/tsp).\n"
         "- Specify exact Indesit hob levels (Level 1-2 low, Level 3-4 medium, Level 5-6 high) on every cooking step.\n"
-        "- Split into: 1) Prep, 2) Marinade / Sauce mix (exact ml & minutes), 3) Cooking (hob level, minutes, doneness cue), 4) Leftover fridge days:\n"
-        f"{joined}{avoid_line}{extra}"
+        "- Split into: 1) Prep, 2) Marinade / Sauce mix (exact ml & minutes), 3) Cooking (hob level, minutes, doneness cue), 4) Leftover fridge days."
     )
 
 
@@ -548,15 +565,18 @@ async def _call_ai_recipes(
     )
     user_prompt = _build_copy_prompt(items, language, preference, avoided_recent_dishes)
     system_prompt = (
-        "You are a hands-on home-cooking coach helping a student in Ireland cook with expiring fridge ingredients. "
+        "You are a hands-on home-cooking coach helping a student in Ireland cook ONLY with what they already have. "
         f"{lang_instruction} "
         "CRITICAL KITCHEN CONSTRAINTS: "
-        "1) The user ONLY has milliliter (ml) measuring spoons. Express EVERY seasoning, sauce, oil, salt, sugar, starch, and water amount strictly in ml (e.g., 1.25 ml, 2.5 ml, 5 ml, 15 ml, 30 ml). NEVER use 'tbsp', 'tsp', '勺', or vague 'pinch/适量'. "
-        "2) The user cooks on a 6-level Indesit electric/induction hob (levels 1 to 6: 1-2 low/simmer, 3-4 medium, 5-6 high/sear). Specify the exact hob level (e.g. '3 档' / 'Level 3', '5-6 档' / 'Level 5-6') on EVERY cooking step. "
-        "3) Do NOT suggest dishes the user already cooked in the last 7 days if listed. "
+        f"1) STRICT INVENTORY & PANTRY ONLY: You may ONLY use the fridge/freezer ingredients listed by the user plus their exact pantry seasonings ({USER_PANTRY_EN}). "
+        "NEVER introduce missing main ingredients, missing sauces (no fish sauce, mirin, teriyaki, butter, cheese, cream, sesame oil unless listed in the user's fridge items!), or missing spices. "
+        "2) The user ONLY has milliliter (ml) measuring spoons. Express EVERY seasoning, sauce, oil, salt, sugar, starch, and water amount strictly in ml (e.g., 1.25 ml, 2.5 ml, 5 ml, 15 ml, 30 ml; bay leaves can be counted by piece e.g. '1-2片'). NEVER use 'tbsp', 'tsp', '勺', or vague 'pinch/适量'. "
+        "3) The user cooks on a 6-level Indesit electric/induction hob (levels 1 to 6: 1-2 low/simmer, 3-4 medium, 5-6 high/sear). Specify the exact hob level (e.g. '3 档' / 'Level 3', '5-6 档' / 'Level 5-6') on EVERY cooking step. "
+        "4) Do NOT suggest dishes the user already cooked in the last 7 days if listed. "
+        "5) Prioritize expiring fridge items first, and freely combine with the user's frozen items (like frozen shrimp/veg/aromatics) when helpful. "
         "Return ONLY valid JSON with this exact shape: "
         '{"recipes": [{"title": "...", "time_minutes": 20, '
-        '"used_ingredients": ["..."], "extra_ingredients": ["Soy sauce 15 ml", "Salt 2.5 ml", "Oil 20 ml"], '
+        '"used_ingredients": ["..."], "extra_ingredients": ["生抽 15 ml", "蚝油 10 ml", "植物油 20 ml"], '
         '"prep_steps": ["concrete prep step 1", "prep step 2"], '
         '"marinade_steps": ["concrete marinade or sauce bowl step with exact ml amounts and minutes"], '
         '"steps": ["cooking step 1 with Indesit hob level (1-6) and exact minutes", "step 2", "step 3", "step 4"], '
