@@ -846,9 +846,59 @@ select {
 .receipt-form-grid input,
 .receipt-form-grid select,
 .inline-price-row input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding: 9px 10px;
   border: 2px solid var(--ink);
   background: var(--paper-bright);
+}
+
+.spend-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.spend-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-right: 10px;
+  border-right: 1.5px solid rgba(18, 32, 77, 0.22);
+}
+
+.spend-cell:last-child {
+  border-right: none;
+  padding-right: 0;
+}
+
+.spend-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.spend-value {
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.spend-value.is-alert {
+  color: var(--vermilion);
+}
+
+.spend-value.is-cobalt {
+  color: var(--cobalt);
+}
+
+.receipt-amount {
+  min-width: 96px;
 }
 
 .btn-collapse-toggle {
@@ -1540,15 +1590,32 @@ select {
     flex: 1 1 auto;
   }
 
-  /* Prevent iOS Safari auto-zoom on inputs/selects */
-  input,
+  /* Prevent iOS Safari auto-zoom and horizontal overflow on inputs/selects */
+  input:not([type="checkbox"]),
   select,
   textarea {
     font-size: 16px !important;
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
   }
 
   .panel-card {
     padding: 14px;
+    overflow: hidden;
+  }
+
+  .spend-value {
+    font-size: 1.08rem;
+  }
+
+  .spend-label {
+    font-size: 0.64rem;
+  }
+
+  .receipt-amount {
+    min-width: 72px;
+    font-size: 1.08rem;
   }
 
   /* Bottom-sheet modals for thumb reach */
@@ -1598,12 +1665,23 @@ select {
   }
 
   .receipt-form-grid {
-    grid-template-columns: 1fr 1.25fr;
+    grid-template-columns: 0.9fr 1.1fr;
   }
 
-  .receipt-form-grid button[type="submit"] {
+  .receipt-date-input,
+  .receipt-note-input,
+  .receipt-submit-btn {
     grid-column: span 2;
+  }
+
+  .receipt-submit-btn {
     min-height: 44px;
+  }
+
+  .btn-collapse-toggle {
+    width: 100%;
+    text-align: left;
+    min-height: 40px;
   }
 
   .inline-form-grid,

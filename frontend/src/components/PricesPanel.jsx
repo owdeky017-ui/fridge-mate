@@ -19,6 +19,7 @@ export default function PricesPanel({ dashboard, t, onRefresh }) {
   const [purchasedDate, setPurchasedDate] = useState(todayLocalIso());
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState("");
 
   // Layer 2: optional collapsed key-item price rows
   const [showOptionalItems, setShowOptionalItems] = useState(false);
@@ -67,6 +68,7 @@ export default function PricesPanel({ dashboard, t, onRefresh }) {
       : [];
 
     setSubmitting(true);
+    setFormError("");
     try {
       await api.createReceipt({
         store,
@@ -80,6 +82,8 @@ export default function PricesPanel({ dashboard, t, onRefresh }) {
       setInlineItems([{ item_name: "", price_eur: "", unit_hint: "" }]);
       setShowOptionalItems(false);
       await onRefresh();
+    } catch (err) {
+      setFormError(err?.message || "Failed to save receipt");
     } finally {
       setSubmitting(false);
     }
@@ -125,36 +129,32 @@ export default function PricesPanel({ dashboard, t, onRefresh }) {
 
   return (
     <section className="stack-section">
-      {/* Spending Ticker */}
-      <div className="panel-card">
-        <div className="press-ticker" style={{ borderBottom: "none", padding: 0, margin: 0 }}>
-          <div className="ticker-metrics">
-            <span className="ticker-stat is-alert">
-              <span className="ticker-num">€{data.this_week_eur.toFixed(2)}</span>
-              <span className="ticker-label">{t.pricesThisWeek}</span>
-            </span>
-            <span className="ticker-sep">//</span>
-            <span className="ticker-stat is-cobalt">
-              <span className="ticker-num">€{data.this_month_eur.toFixed(2)}</span>
-              <span className="ticker-label">{t.pricesThisMonth}</span>
-            </span>
-            <span className="ticker-sep">//</span>
-            <span className="ticker-stat">
-              <span className="ticker-num">€{data.all_time_eur.toFixed(2)}</span>
-              <span className="ticker-label">{t.pricesAllTime}</span>
-            </span>
+      {/* 3-Column Spending Ledger (fits cleanly on iPhone without horizontal clipping) */}
+      <div className="panel-card stack-inner">
+        <div className="spend-grid">
+          <div className="spend-cell">
+            <span className="spend-label">{t.pricesThisWeek}</span>
+            <strong className="spend-value is-alert">€{data.this_week_eur.toFixed(2)}</strong>
           </div>
-
-          {data.by_store.length > 0 && (
-            <div className="badge-row">
-              {data.by_store.map((s) => (
-                <span key={s.store} className="store-stamp">
-                  {s.store} · €{s.total_eur.toFixed(2)}
-                </span>
-              ))}
-            </div>
-          )}
+          <div className="spend-cell">
+            <span className="spend-label">{t.pricesThisMonth}</span>
+            <strong className="spend-value is-cobalt">€{data.this_month_eur.toFixed(2)}</strong>
+          </div>
+          <div className="spend-cell">
+            <span className="spend-label">{t.pricesAllTime}</span>
+            <strong className="spend-value">€{data.all_time_eur.toFixed(2)}</strong>
+          </div>
         </div>
+
+        {data.by_store.length > 0 && (
+          <div className="badge-row" style={{ paddingTop: "8px", borderTop: "1px dashed var(--ink)" }}>
+            {data.by_store.map((s) => (
+              <span key={s.store} className="store-stamp">
+                {s.store} · €{s.total_eur.toFixed(2)}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Layer 1 + Collapsible Layer 2 Form */}
@@ -172,6 +172,7 @@ export default function PricesPanel({ dashboard, t, onRefresh }) {
               value={store}
               onChange={(e) => setStore(e.target.value)}
               aria-label={t.pricesStoreLabel}
+              className="receipt-store-input"
             >
               {GROCERY_STORES.map((s) => (
                 <option key={s} value={s}>
@@ -182,12 +183,14 @@ export default function PricesPanel({ dashboard, t, onRefresh }) {
 
             <input
               type="number"
+              inputMode="decimal"
               step="0.01"
               min="0.01"
               required
               value={totalEur}
               onChange={(e) => setTotalEur(e.target.value)}
               placeholder={t.pricesTotalPlaceholder}
+              className="receipt-total-input"
             />
 
             <input
@@ -195,6 +198,7 @@ export default function PricesPanel({ dashboard, t, onRefresh }) {
               required
               value={purchasedDate}
               onChange={(e) => setPurchasedDate(e.target.value)}
+              className="receipt-date-input"
             />
 
             <input
@@ -202,12 +206,15 @@ export default function PricesPanel({ dashboard, t, onRefresh }) {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder={t.pricesNotePlaceholder}
+              className="receipt-note-input"
             />
 
-            <button type="submit" className="btn btn-primary" disabled={submitting}>
+            <button type="submit" className="btn btn-primary receipt-submit-btn" disabled={submitting}>
               {t.pricesSaveReceiptBtn}
             </button>
           </div>
+
+          {formError && <div className="error-banner">{formError}</div>}
 
           {/* Layer 2 Collapsible Drawer */}
           <div>
@@ -281,7 +288,7 @@ export default function PricesPanel({ dashboard, t, onRefresh }) {
               <article key={rec.id} className="item-row">
                 <div className="item-row-main">
                   <div className="item-left">
-                    <div className="big-countdown urgency-fresh" style={{ minWidth: "96px" }}>
+                    <div className="big-countdown urgency-fresh receipt-amount">
                       €{rec.total_eur.toFixed(2)}
                     </div>
                     <div className="item-info">
