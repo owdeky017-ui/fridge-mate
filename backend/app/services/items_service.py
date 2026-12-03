@@ -45,6 +45,7 @@ def _row_to_item(row: sqlite3.Row) -> ItemResponse:
     return ItemResponse(
         id=row["id"],
         name=row["name"],
+        name_en=row["name_en"] if "name_en" in row.keys() and row["name_en"] else "",
         category=row["category"],
         store=row["store"],
         storage_zone=row["storage_zone"],
@@ -104,13 +105,14 @@ def create_item(payload: ItemCreate) -> ItemResponse:
         new_id = conn.insert_and_get_id(
             """
             INSERT INTO items (
-                name, category, store, storage_zone, item_state, portion,
+                name, name_en, category, store, storage_zone, item_state, portion,
                 added_date, opened_date, expiry_date, opened_shelf_days,
                 freezer_shelf_days, notes, is_consumed, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
             """,
             (
                 payload.name.strip(),
+                payload.name_en.strip(),
                 payload.category,
                 payload.store,
                 payload.storage_zone,
@@ -137,6 +139,8 @@ def update_item(item_id: int, payload: ItemUpdate) -> Optional[ItemResponse]:
 
     if "name" in updates and updates["name"] is not None:
         updates["name"] = updates["name"].strip()
+    if "name_en" in updates and updates["name_en"] is not None:
+        updates["name_en"] = updates["name_en"].strip()
     if "notes" in updates and updates["notes"] is not None:
         updates["notes"] = updates["notes"].strip()
 

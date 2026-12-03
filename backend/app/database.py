@@ -61,6 +61,20 @@ def get_db() -> Iterator[DBConnection]:
         raw.close()
 
 
+def _ensure_column(conn: DBConnection, table: str, column: str, col_def: str) -> None:
+    """Safely add a column to an existing table on both PostgreSQL and SQLite."""
+    if conn.is_postgres:
+        conn.execute(
+            f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {col_def}"
+        )
+        return
+
+    cols = conn.execute(f"PRAGMA table_info({table})").fetchall()
+    existing = {row["name"] for row in cols}
+    if column not in existing:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {col_def}")
+
+
 def init_db() -> None:
     """Create database tables if they do not exist (SQLite or PostgreSQL)."""
     id_col = (
@@ -76,6 +90,7 @@ def init_db() -> None:
             CREATE TABLE IF NOT EXISTS items (
                 id {id_col},
                 name TEXT NOT NULL,
+                name_en TEXT NOT NULL DEFAULT '',
                 category TEXT NOT NULL,
                 store TEXT NOT NULL DEFAULT 'Tesco',
                 storage_zone TEXT NOT NULL DEFAULT 'fridge',
@@ -123,6 +138,7 @@ def init_db() -> None:
             CREATE TABLE IF NOT EXISTS shopping_items (
                 id {id_col},
                 name TEXT NOT NULL,
+                name_en TEXT NOT NULL DEFAULT '',
                 category TEXT NOT NULL DEFAULT 'other',
                 store TEXT NOT NULL DEFAULT 'Tesco',
                 quantity_hint TEXT NOT NULL DEFAULT '',
@@ -141,6 +157,7 @@ def init_db() -> None:
             CREATE TABLE IF NOT EXISTS staple_items (
                 id {id_col},
                 name TEXT NOT NULL,
+                name_en TEXT NOT NULL DEFAULT '',
                 category TEXT NOT NULL DEFAULT 'other',
                 store TEXT NOT NULL DEFAULT 'Aldi',
                 quantity_hint TEXT NOT NULL DEFAULT '',
@@ -190,3 +207,8 @@ def init_db() -> None:
             ON price_entries (item_name, purchased_date DESC)
             """
         )
+
+        # Lightweight migrations for existing databases
+        _ensure_column(conn, "items", "name_en", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(conn, "shopping_items", "name_en", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(conn, "staple_items", "name_en", "TEXT NOT NULL DEFAULT ''")

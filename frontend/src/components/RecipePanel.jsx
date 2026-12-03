@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { api } from "../api";
+import { formatFoodName } from "../foodGlossary";
 
 export default function RecipePanel({ items, lang, t, onLogDishFromRecipe }) {
   const [selectedIds, setSelectedIds] = useState([]);
@@ -115,7 +116,7 @@ export default function RecipePanel({ items, lang, t, onLogDishFromRecipe }) {
                 className={`select-chip urgency-chip-${item.urgency} ${active ? "is-selected" : ""}`}
                 onClick={() => toggleItem(item.id)}
               >
-                <span>{item.name}</span>
+                <span>{formatFoodName(item, lang)}</span>
                 <small>
                   {item.days_left < 0
                     ? t.daysOverdue(item.days_left)

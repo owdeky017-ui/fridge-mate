@@ -22,6 +22,7 @@ def _row_to_staple(row: sqlite3.Row) -> StapleItemResponse:
     return StapleItemResponse(
         id=row["id"],
         name=row["name"],
+        name_en=row["name_en"] if "name_en" in row.keys() and row["name_en"] else "",
         category=row["category"],
         store=row["store"],
         quantity_hint=row["quantity_hint"],
@@ -47,12 +48,13 @@ def create_staple(payload: StapleItemCreate) -> StapleItemResponse:
         new_id = conn.insert_and_get_id(
             """
             INSERT INTO staple_items (
-                name, category, store, quantity_hint, storage_zone,
+                name, name_en, category, store, quantity_hint, storage_zone,
                 unopened_days, opened_days, freezer_days, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 payload.name.strip(),
+                payload.name_en.strip(),
                 payload.category,
                 payload.store,
                 payload.quantity_hint.strip(),
@@ -109,12 +111,13 @@ def add_staples_to_shopping(
             conn.execute(
                 """
                 INSERT INTO shopping_items (
-                    name, category, store, quantity_hint, storage_zone,
+                    name, name_en, category, store, quantity_hint, storage_zone,
                     unopened_days, opened_days, freezer_days, reason, is_checked, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Frequent staple', 0, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Frequent staple', 0, ?)
                 """,
                 (
                     st["name"],
+                    st["name_en"] if "name_en" in st.keys() and st["name_en"] else "",
                     st["category"],
                     st["store"],
                     st["quantity_hint"],

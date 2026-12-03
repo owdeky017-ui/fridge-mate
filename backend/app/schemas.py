@@ -11,6 +11,7 @@ UrgencyLevel = Literal["expired", "urgent", "soon", "fresh"]
 
 class ItemCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=120)
+    name_en: str = Field(default="", max_length=120)
     category: str = Field(default="other", max_length=40)
     store: str = Field(default="Tesco", max_length=40)
     storage_zone: StorageZone = "fridge"
@@ -40,6 +41,7 @@ class BulkCreateItemsRequest(BaseModel):
 
 class ItemUpdate(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    name_en: Optional[str] = Field(default=None, max_length=120)
     category: Optional[str] = Field(default=None, max_length=40)
     store: Optional[str] = Field(default=None, max_length=40)
     storage_zone: Optional[StorageZone] = None
@@ -84,6 +86,7 @@ class LogCookedDishRequest(BaseModel):
 class ItemResponse(BaseModel):
     id: int
     name: str
+    name_en: str = ""
     category: str
     store: str
     storage_zone: StorageZone
@@ -165,6 +168,7 @@ class RecipeSuggestResponse(BaseModel):
 
 class ShoppingItemCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=120)
+    name_en: str = Field(default="", max_length=120)
     category: str = Field(default="other", max_length=40)
     store: str = Field(default="Tesco", max_length=40)
     quantity_hint: str = Field(default="", max_length=80)
@@ -177,6 +181,7 @@ class ShoppingItemCreate(BaseModel):
 
 class ShoppingItemUpdate(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    name_en: Optional[str] = Field(default=None, max_length=120)
     store: Optional[str] = Field(default=None, max_length=40)
     quantity_hint: Optional[str] = Field(default=None, max_length=80)
     is_checked: Optional[bool] = None
@@ -185,6 +190,7 @@ class ShoppingItemUpdate(BaseModel):
 class ShoppingItemResponse(BaseModel):
     id: int
     name: str
+    name_en: str = ""
     category: str
     store: str
     quantity_hint: str
@@ -228,6 +234,7 @@ class ImportCheckedResponse(BaseModel):
 
 class StapleItemCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=120)
+    name_en: str = Field(default="", max_length=120)
     category: str = Field(default="other", max_length=40)
     store: str = Field(default="Aldi", max_length=40)
     quantity_hint: str = Field(default="", max_length=80)
@@ -240,6 +247,7 @@ class StapleItemCreate(BaseModel):
 class StapleItemResponse(BaseModel):
     id: int
     name: str
+    name_en: str = ""
     category: str
     store: str
     quantity_hint: str

@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { api } from "../api";
 import { STORE_OPTIONS } from "../i18n";
+import { translateToEnglish } from "../foodGlossary";
 
 function addDaysLocal(days) {
   const d = new Date();
@@ -35,6 +36,7 @@ export default function AddItemModal({ presets, lang, t, onClose, onSave, onSave
   const [activePreset, setActivePreset] = useState(null);
 
   const [name, setName] = useState("");
+  const [nameEn, setNameEn] = useState("");
   const [category, setCategory] = useState("other");
   const [store, setStore] = useState("Aldi");
   const [storageZone, setStorageZone] = useState("fridge");
@@ -144,6 +146,7 @@ export default function AddItemModal({ presets, lang, t, onClose, onSave, onSave
     const mode = preset.item_state === "cooked" ? "cooked" : modeOverride || presetMode;
     setActivePreset(preset);
     setName(lang === "zh" ? preset.name_zh : preset.name_en);
+    setNameEn(preset.name_en || "");
     setCategory(preset.category);
     setOpenedShelfDays(preset.opened_days);
     setFreezerShelfDays(preset.freezer_days);
@@ -201,8 +204,11 @@ export default function AddItemModal({ presets, lang, t, onClose, onSave, onSave
     if (!name.trim() || submitting) return;
     setSubmitting(true);
     try {
+      const trimmedName = name.trim();
+      const computedEn = (nameEn || "").trim() || translateToEnglish(trimmedName);
       await onSave({
-        name: name.trim(),
+        name: trimmedName,
+        name_en: computedEn === trimmedName ? "" : computedEn,
         category,
         store,
         storage_zone: storageZone,
@@ -470,7 +476,10 @@ export default function AddItemModal({ presets, lang, t, onClose, onSave, onSave
                   type="text"
                   required
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setNameEn("");
+                  }}
                   placeholder={t.fieldNamePlaceholder}
                 />
               </label>

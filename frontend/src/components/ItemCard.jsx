@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { api } from "../api";
+import { formatFoodName } from "../foodGlossary";
 
 const NEXT_PORTION = {
   full: "half",
@@ -16,6 +17,7 @@ function formatCountdown(daysLeft) {
 
 export default function ItemCard({
   item,
+  lang,
   t,
   onOpenHalf,
   onFreeze,
@@ -46,7 +48,7 @@ export default function ItemCard({
 
           <div className="item-info">
             <div className="item-title-line">
-              <h3 className="item-name">{item.name}</h3>
+              <h3 className="item-name">{formatFoodName(item, lang)}</h3>
               <span className="store-stamp">{item.store}</span>
               {item.item_state === "opened" && (
                 <span className="store-stamp state-stamp-opened">{portionLabel}</span>

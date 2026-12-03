@@ -242,6 +242,7 @@ export default function App() {
             <ItemCard
               key={item.id}
               item={item}
+              lang={lang}
               t={t}
               onOpenHalf={handleOpenHalf}
               onFreeze={handleFreeze}
@@ -468,6 +469,7 @@ export default function App() {
         {activeTab === "prices" && (
           <PricesPanel
             dashboard={priceDashboard}
+            lang={lang}
             t={t}
             onRefresh={loadPrices}
           />

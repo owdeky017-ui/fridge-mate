@@ -23,7 +23,7 @@ def _detect_store_in_text(text: str, default_store: str) -> str:
         return "Lidl"
     if "tesco" in low or "特易购" in text:
         return "Tesco"
-    if "dunnes" in low or "邓恩" in text:
+    if "dunnes" in low or "donuts" in low or "邓恩" in text:
         return "Dunnes"
     if "中超" in text or "亚超" in text or "asian" in low:
         return "Asian Market"
@@ -90,6 +90,7 @@ def _local_parse_items(payload: ParseItemsRequest) -> List[ItemCreate]:
             results.append(
                 ItemCreate(
                     name=cleaned[:120],
+                    name_en=matched_preset.name_en,
                     category=matched_preset.category,
                     store="Homemade" if item_state == "cooked" else detected_store,
                     storage_zone=storage_zone,
@@ -135,8 +136,10 @@ async def _call_ai_parse_items(payload: ParseItemsRequest) -> Tuple[List[ItemCre
         f"Today's date is {today_str}. {lang_hint} "
         "Rules:\n"
         "- Split every distinct food item into its own object.\n"
+        "- For EVERY item, ALSO fill 'name_en' with the exact English supermarket packaging name used in Ireland/UK "
+        "(e.g. 'Chicken Breast Fillets', 'Bird\\'s Eye Chilli', 'Brown Onions', 'Spring Onions', 'Frozen King Prawns', 'Baby Spinach').\n"
         "- Detect store if mentioned (Aldi / Lidl / Tesco / Dunnes / Asian Market / Homemade); otherwise use "
-        f"'{payload.default_store}'. Note: '奥乐齐' or '奥利奇' means 'Aldi'.\n"
+        f"'{payload.default_store}'. Note: '奥乐齐'/'奥利奇' means 'Aldi', and voice-to-text 'Donuts' usually means 'Dunnes'.\n"
         "- Detect item_state: 'unopened' (newly bought sealed), 'opened' (opened/half-used/old unknown-age item), or 'cooked' (leftover/cooked dish).\n"
         "- Detect portion: 'full', 'half', or 'low'.\n"
         "- Detect storage_zone: 'fridge', 'freezer', or 'pantry'.\n"
@@ -147,7 +150,7 @@ async def _call_ai_parse_items(payload: ParseItemsRequest) -> Tuple[List[ItemCre
         "old/unknown-age chili peppers ~2-3d, cooked dishes 2-3d (rice/seafood 1d).\n"
         "- Put any useful short remark (like 'old item - check condition' or quantity) in notes.\n"
         "Return ONLY valid JSON with this exact shape:\n"
-        '{"items": [{"name": "...", "category": "meat|seafood|dairy|produce|pantry|cooked_meat|cooked_veg|cooked_rice|other", '
+        '{"items": [{"name": "...", "name_en": "...", "category": "meat|seafood|dairy|produce|pantry|cooked_meat|cooked_veg|cooked_rice|other", '
         '"store": "Aldi|Lidl|Tesco|Dunnes|Asian Market|Homemade|Other", '
         '"storage_zone": "fridge|freezer|pantry", "item_state": "unopened|opened|cooked", '
         '"portion": "full|half|low", "expiry_date": "YYYY-MM-DD", '
@@ -180,6 +183,7 @@ async def _call_ai_parse_items(payload: ParseItemsRequest) -> Tuple[List[ItemCre
         items.append(
             ItemCreate(
                 name=str(raw.get("name", "Food Item")).strip()[:120] or "Food Item",
+                name_en=str(raw.get("name_en", "")).strip()[:120],
                 category=str(raw.get("category", "other"))[:40],
                 store=str(raw.get("store", payload.default_store))[:40],
                 storage_zone=zone,

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { formatFoodName } from "../foodGlossary";
 
 function addDaysLocal(days) {
   const d = new Date();
@@ -209,7 +210,7 @@ export default function LogCookedModal({
                   return (
                     <div key={item.id} className="usage-row">
                       <div className="usage-item-info">
-                        <strong>{item.name}</strong>
+                        <strong>{formatFoodName(item, lang)}</strong>
                         <span className="muted-text">
                           {item.expiry_date} · {item.store}
                         </span>

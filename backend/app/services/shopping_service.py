@@ -28,6 +28,7 @@ def _row_to_shopping(row: sqlite3.Row) -> ShoppingItemResponse:
     return ShoppingItemResponse(
         id=row["id"],
         name=row["name"],
+        name_en=row["name_en"] if "name_en" in row.keys() and row["name_en"] else "",
         category=row["category"],
         store=row["store"],
         quantity_hint=row["quantity_hint"],
@@ -55,12 +56,13 @@ def add_shopping_item(payload: ShoppingItemCreate) -> ShoppingItemResponse:
         new_id = conn.insert_and_get_id(
             """
             INSERT INTO shopping_items (
-                name, category, store, quantity_hint, storage_zone,
+                name, name_en, category, store, quantity_hint, storage_zone,
                 unopened_days, opened_days, freezer_days, reason, is_checked, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
             """,
             (
                 payload.name.strip(),
+                payload.name_en.strip(),
                 payload.category,
                 payload.store,
                 payload.quantity_hint.strip(),
@@ -90,12 +92,13 @@ def bulk_add_shopping_items(
             conn.execute(
                 """
                 INSERT INTO shopping_items (
-                    name, category, store, quantity_hint, storage_zone,
+                    name, name_en, category, store, quantity_hint, storage_zone,
                     unopened_days, opened_days, freezer_days, reason, is_checked, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
                 """,
                 (
                     item.name.strip(),
+                    item.name_en.strip(),
                     item.category,
                     item.store,
                     item.quantity_hint.strip(),
@@ -128,6 +131,8 @@ def update_shopping_item(
         updates["is_checked"] = 1 if updates["is_checked"] else 0
     if "name" in updates and updates["name"] is not None:
         updates["name"] = updates["name"].strip()
+    if "name_en" in updates and updates["name_en"] is not None:
+        updates["name_en"] = updates["name_en"].strip()
     if "quantity_hint" in updates and updates["quantity_hint"] is not None:
         updates["quantity_hint"] = updates["quantity_hint"].strip()
 
@@ -178,13 +183,14 @@ def import_checked_to_kitchen() -> ImportCheckedResponse:
             new_item_id = conn.insert_and_get_id(
                 """
                 INSERT INTO items (
-                    name, category, store, storage_zone, item_state, portion,
+                    name, name_en, category, store, storage_zone, item_state, portion,
                     added_date, opened_date, expiry_date, opened_shelf_days,
                     freezer_shelf_days, notes, is_consumed, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, 'unopened', 'full', ?, NULL, ?, ?, ?, ?, 0, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, 'unopened', 'full', ?, NULL, ?, ?, ?, ?, 0, ?, ?)
                 """,
                 (
                     row["name"],
+                    row["name_en"] if "name_en" in row.keys() and row["name_en"] else "",
                     row["category"],
                     row["store"],
                     row["storage_zone"],
@@ -500,9 +506,10 @@ async def _call_ai_shopping_plan(
         "You are a practical grocery planner for a student living in Ireland (Aldi, Lidl, Tesco, Dunnes). "
         f"{lang_instruction} "
         "Avoid duplicating items already well-stocked in the user's fridge and avoid repeating recent dishes. "
+        "For EVERY item in recommended_items, ALSO provide 'name_en' as the exact English name printed on Irish/UK supermarket packaging (e.g. 'Chicken Breast Fillets', 'Baby Spinach', 'Spring Onions'). "
         "Return ONLY valid JSON with this exact shape: "
         '{"meal_outline": [{"day_range": "Day 1-2", "dish": "...", "shelf_note": "..."}], '
-        '"recommended_items": [{"name": "...", "category": "meat|seafood|dairy|produce|pantry|other", '
+        '"recommended_items": [{"name": "...", "name_en": "...", "category": "meat|seafood|dairy|produce|pantry|other", '
         '"store": "Aldi|Lidl|Tesco|Dunnes|Asian Market", "quantity_hint": "1 pack", '
         '"storage_zone": "fridge|freezer|pantry", "unopened_days": 6, "opened_days": 2, '
         '"freezer_days": 60, "reason": "..."}]}.'
@@ -532,6 +539,7 @@ async def _call_ai_shopping_plan(
         rec_items.append(
             ShoppingItemCreate(
                 name=str(raw.get("name", "Grocery Item")),
+                name_en=str(raw.get("name_en", "")).strip()[:120],
                 category=str(raw.get("category", "other")),
                 store=str(raw.get("store", "Aldi")),
                 quantity_hint=str(raw.get("quantity_hint", "")),
@@ -646,6 +654,7 @@ def _local_shopping_plan(
             rec_items.append(
                 ShoppingItemCreate(
                     name=display_name,
+                    name_en=item["name_en"],
                     category=item["category"],
                     store=item_store,
                     quantity_hint=item["quantity_hint_zh" if is_zh else "quantity_hint_en"],

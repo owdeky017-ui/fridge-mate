@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { api } from "../api";
 import { STORE_OPTIONS } from "../i18n";
+import { formatFoodName, translateToEnglish } from "../foodGlossary";
 
 const GROCERY_STORES = STORE_OPTIONS.filter((s) => s !== "Homemade");
 
@@ -66,6 +67,7 @@ export default function ShoppingPanel({
     if (!stapleName.trim()) return;
     await api.createStaple({
       name: stapleName.trim(),
+      name_en: translateToEnglish(stapleName.trim()),
       store: stapleStore,
       quantity_hint: stapleQty.trim(),
       unopened_days: Number(stapleDays) || 7,
@@ -90,6 +92,7 @@ export default function ShoppingPanel({
   const handlePinShoppingItemAsStaple = async (item) => {
     await api.createStaple({
       name: item.name,
+      name_en: item.name_en || translateToEnglish(item.name),
       category: item.category,
       store: item.store,
       quantity_hint: item.quantity_hint,
@@ -106,6 +109,7 @@ export default function ShoppingPanel({
     if (!manualName.trim()) return;
     await api.addShoppingItem({
       name: manualName.trim(),
+      name_en: translateToEnglish(manualName.trim()),
       store: manualStore,
       quantity_hint: manualQty.trim(),
     });
@@ -220,7 +224,7 @@ export default function ShoppingPanel({
                   onClick={() => handlePushStaples([st.id])}
                 >
                   <span className="store-stamp">{st.store}</span>
-                  <strong>{st.name}</strong>
+                  <strong>{formatFoodName(st, lang)}</strong>
                   {st.quantity_hint && (
                     <span className="muted-text">· {st.quantity_hint}</span>
                   )}
@@ -310,7 +314,8 @@ export default function ShoppingPanel({
 
           {plan.already_in_fridge.length > 0 && (
             <div className="tip-banner">
-              <strong>{t.shopAlreadyHave}</strong> {plan.already_in_fridge.join(" · ")}
+              <strong>{t.shopAlreadyHave}</strong>{" "}
+              {plan.already_in_fridge.map((n) => formatFoodName(n, lang)).join(" · ")}
             </div>
           )}
 
@@ -365,7 +370,7 @@ export default function ShoppingPanel({
               {plan.recommended_items.map((item, idx) => (
                 <div key={`${item.name}-${idx}`} className="plan-item-row">
                   <div>
-                    <strong>{item.name}</strong>
+                    <strong>{formatFoodName(item, lang)}</strong>
                     {item.quantity_hint && (
                       <span className="muted-text"> · {item.quantity_hint}</span>
                     )}
@@ -455,7 +460,7 @@ export default function ShoppingPanel({
                     onChange={() => handleToggleCheck(item)}
                   />
                   <div>
-                    <strong>{item.name}</strong>
+                    <strong>{formatFoodName(item, lang)}</strong>
                     {item.quantity_hint && (
                       <span className="muted-text"> · {item.quantity_hint}</span>
                     )}

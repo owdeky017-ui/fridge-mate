@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { api } from "../api";
 import { STORE_OPTIONS } from "../i18n";
+import { formatFoodName } from "../foodGlossary";
 
 const GROCERY_STORES = STORE_OPTIONS.filter((s) => s !== "Homemade");
 
@@ -12,7 +13,7 @@ function todayLocalIso() {
   return `${y}-${m}-${day}`;
 }
 
-export default function PricesPanel({ dashboard, t, onRefresh }) {
+export default function PricesPanel({ dashboard, lang, t, onRefresh }) {
   // Layer 1: 3-second receipt total form
   const [store, setStore] = useState("Aldi");
   const [totalEur, setTotalEur] = useState("");
@@ -303,7 +304,7 @@ export default function PricesPanel({ dashboard, t, onRefresh }) {
                         <div className="badge-row" style={{ marginTop: "6px" }}>
                           {rec.items.map((it) => (
                             <span key={it.id} className="badge badge-neutral">
-                              {it.item_name}
+                              {formatFoodName(it.item_name, lang)}
                               {it.unit_hint ? ` (${it.unit_hint})` : ""} · €
                               {it.price_eur.toFixed(2)}
                             </span>
@@ -390,7 +391,7 @@ export default function PricesPanel({ dashboard, t, onRefresh }) {
                 <div className="item-row-main">
                   <div className="item-info">
                     <div className="item-title-line">
-                      <h3 className="item-name">{comp.item_name}</h3>
+                      <h3 className="item-name">{formatFoodName(comp.item_name, lang)}</h3>
                       <span className="store-stamp state-stamp-opened">
                         {t.pricesLowestTag(comp.lowest_price_eur, comp.lowest_store)}
                       </span>
