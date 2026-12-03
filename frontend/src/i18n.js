@@ -120,6 +120,7 @@ export const DICT = {
     // Recipe Panel
     recipesTitle: "Cook With Expiring Ingredients",
     recipesSubtitle: "Select items you want to use up first, or leave blank to auto-pick the most urgent ones.",
+    includeFreezerToggle: "Also include freezer items (off by default — check when you want to use frozen food)",
     avoidedBanner: "Auto-avoiding dishes you cooked in the last 7 days:",
     prefLabel: "Preference (optional)",
     prefPlaceholder: "e.g. 15 mins, Chinese style, one pan, spicy...",
@@ -348,6 +349,7 @@ export const DICT = {
     // Recipe Panel
     recipesTitle: "消灭快过期食材 · AI 做菜推荐",
     recipesSubtitle: "可以勾选你想优先消耗的食材；不勾则自动挑最紧急的几样来推荐。",
+    includeFreezerToggle: "同时搭配冷冻室食材（默认关闭，想用冷冻菜/虾仁时再勾选）",
     avoidedBanner: "已自动避开你最近 7 天做过的菜：",
     prefLabel: "口味或时间要求（可选）",
     prefPlaceholder: "例如：15 分钟快手、中餐口味、一锅出、微辣...",

@@ -3,12 +3,27 @@ import { api } from "../api";
 
 export default function RecipePanel({ items, lang, t, onLogDishFromRecipe }) {
   const [selectedIds, setSelectedIds] = useState([]);
+  const [includeFreezer, setIncludeFreezer] = useState(false);
   const [preference, setPreference] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [expandedIdx, setExpandedIdx] = useState({ 0: true });
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+
+  const visibleItems = includeFreezer
+    ? items
+    : items.filter((item) => item.storage_zone !== "freezer");
+
+  const handleToggleIncludeFreezer = (checked) => {
+    setIncludeFreezer(checked);
+    if (!checked) {
+      const freezerIds = new Set(
+        items.filter((i) => i.storage_zone === "freezer").map((i) => i.id)
+      );
+      setSelectedIds((prev) => prev.filter((id) => !freezerIds.has(id)));
+    }
+  };
 
   const toggleItem = (id) => {
     setSelectedIds((prev) =>
@@ -43,6 +58,7 @@ export default function RecipePanel({ items, lang, t, onLogDishFromRecipe }) {
         item_ids: selectedIds,
         language: lang,
         preference,
+        include_freezer: includeFreezer,
       });
       setResult(data);
       // Auto-expand the first recipe so detailed steps are immediately readable
@@ -80,8 +96,17 @@ export default function RecipePanel({ items, lang, t, onLogDishFromRecipe }) {
         <h2>{t.recipesTitle}</h2>
         <p className="muted-text">{t.recipesSubtitle}</p>
 
+        <label className="checkbox-row" style={{ marginTop: "10px" }}>
+          <input
+            type="checkbox"
+            checked={includeFreezer}
+            onChange={(e) => handleToggleIncludeFreezer(e.target.checked)}
+          />
+          <span>{t.includeFreezerToggle}</span>
+        </label>
+
         <div className="selectable-grid">
-          {items.map((item) => {
+          {visibleItems.map((item) => {
             const active = selectedIds.includes(item.id);
             return (
               <button

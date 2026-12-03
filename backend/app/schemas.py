@@ -140,6 +140,7 @@ class RecipeSuggestRequest(BaseModel):
     language: Literal["en", "zh"] = "en"
     preference: str = Field(default="", max_length=150)
     avoid_recent_days: int = Field(default=7, ge=0, le=30)
+    include_freezer: bool = False
 
 
 class RecipeIdea(BaseModel):

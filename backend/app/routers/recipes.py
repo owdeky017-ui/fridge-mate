@@ -19,10 +19,13 @@ async def suggest_recipes(payload: RecipeSuggestRequest) -> RecipeSuggestRespons
         id_set = set(payload.item_ids)
         chosen = [item for item in active_items if item.id in id_set]
     else:
-        # Include up to 15 active non-cooked items (sorted soonest-expiry first)
-        # so AI prioritizes expiring fridge items while knowing freezer staples & aromatics.
-        raw_or_opened = [item for item in active_items if item.item_state != "cooked"]
-        chosen = (raw_or_opened or active_items)[:15]
+        pool = (
+            active_items
+            if payload.include_freezer
+            else [item for item in active_items if item.storage_zone != "freezer"]
+        )
+        raw_or_opened = [item for item in pool if item.item_state != "cooked"]
+        chosen = (raw_or_opened or pool)[:15]
 
     return await recipe_service.suggest_recipes(
         items=chosen,
