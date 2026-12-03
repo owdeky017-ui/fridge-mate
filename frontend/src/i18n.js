@@ -9,6 +9,13 @@ export const DICT = {
     tabHistory: "Cooking History",
     tabShopping: "Grocery Planner",
     tabPrices: "Receipts & Prices",
+    navShortInventory: "Fridge",
+    navShortRecipes: "Cook",
+    navShortHistory: "Log",
+    navShortShopping: "Shop",
+    navShortPrices: "Prices",
+    btnShortCooked: "Cooked",
+    btnShortAdd: "+ Add",
     langToggle: "中文",
 
     // Summary & Section headers
@@ -210,6 +217,13 @@ export const DICT = {
     tabHistory: "做菜记录",
     tabShopping: "买菜规划",
     tabPrices: "账本与比价",
+    navShortInventory: "冰箱",
+    navShortRecipes: "做菜",
+    navShortHistory: "记录",
+    navShortShopping: "买菜",
+    navShortPrices: "账本",
+    btnShortCooked: "记熟菜",
+    btnShortAdd: "+ 添加",
     langToggle: "EN",
 
     // Summary & Section headers
