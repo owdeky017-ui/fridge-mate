@@ -181,8 +181,8 @@ input[type="date"]::-webkit-date-and-time-value {
 
 /* Sharp Editorial Nav Tabs */
 .main-tabs {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0;
   border: 2px solid var(--ink);
   background: var(--paper-bright);
@@ -190,17 +190,19 @@ input[type="date"]::-webkit-date-and-time-value {
 }
 
 .tab-btn {
-  flex: 1 1 auto;
   border: none;
   border-right: 2px solid var(--ink);
   background: transparent;
   color: var(--ink);
-  padding: 10px 14px;
+  padding: 10px 6px;
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 0.74rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 

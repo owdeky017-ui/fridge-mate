@@ -40,7 +40,7 @@ class Settings:
     ai_base_url: str = os.getenv(
         "AI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai"
     ).rstrip("/")
-    ai_model: str = os.getenv("AI_MODEL", "gemini-2.5-flash")
+    ai_model: str = os.getenv("AI_MODEL", "gemini-3.5-flash-lite")
     ai_api_key: str = os.getenv("AI_API_KEY", "").strip()
 
     @property
