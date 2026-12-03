@@ -762,6 +762,50 @@ select {
   gap: 16px;
 }
 
+.recipe-stack {
+  display: grid;
+  gap: 16px;
+}
+
+.recipe-stages {
+  margin-top: 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.recipe-stage {
+  padding: 10px 12px;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-left: 4px solid var(--cobalt);
+}
+
+.recipe-stage.stage-marinade {
+  border-left-color: var(--vermilion);
+}
+
+.recipe-stage.stage-cook {
+  border-left-color: var(--ink);
+}
+
+.stage-title {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--cobalt);
+  margin-bottom: 6px;
+}
+
+.stage-marinade .stage-title {
+  color: var(--vermilion-dark);
+}
+
+.stage-cook .stage-title {
+  color: var(--ink);
+}
+
 .recipe-card {
   background: var(--paper-bright);
   border: 2px solid var(--ink);

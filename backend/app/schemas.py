@@ -131,6 +131,8 @@ class RecipeIdea(BaseModel):
     time_minutes: int
     used_ingredients: List[str]
     extra_ingredients: List[str]
+    prep_steps: List[str] = Field(default_factory=list)
+    marinade_steps: List[str] = Field(default_factory=list)
     steps: List[str]
     leftover_tip: str
 

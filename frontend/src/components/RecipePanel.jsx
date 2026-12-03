@@ -6,6 +6,7 @@ export default function RecipePanel({ items, lang, t, onLogDishFromRecipe }) {
   const [preference, setPreference] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
+  const [expandedIdx, setExpandedIdx] = useState({ 0: true });
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -13,6 +14,10 @@ export default function RecipePanel({ items, lang, t, onLogDishFromRecipe }) {
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((itemId) => itemId !== id) : [...prev, id]
     );
+  };
+
+  const toggleRecipeExpand = (idx) => {
+    setExpandedIdx((prev) => ({ ...prev, [idx]: !prev[idx] }));
   };
 
   const handleGenerate = async () => {
@@ -25,6 +30,8 @@ export default function RecipePanel({ items, lang, t, onLogDishFromRecipe }) {
         preference,
       });
       setResult(data);
+      // Auto-expand the first recipe so detailed steps are immediately readable
+      setExpandedIdx({ 0: true });
     } catch (err) {
       setError(err.message || "Failed to generate recipes.");
     } finally {
@@ -39,7 +46,6 @@ export default function RecipePanel({ items, lang, t, onLogDishFromRecipe }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Fallback if clipboard API is unavailable on non-HTTPS LAN context
       window.prompt("Copy prompt:", result.copy_prompt);
     }
   };
@@ -128,47 +134,92 @@ export default function RecipePanel({ items, lang, t, onLogDishFromRecipe }) {
             </button>
           </div>
 
-          <div className="recipe-grid">
-            {result.recipes.map((recipe, idx) => (
-              <article key={`${recipe.title}-${idx}`} className="recipe-card">
-                <div className="recipe-card-head">
-                  <h3>{recipe.title}</h3>
-                  <span className="time-pill">{t.minutes(recipe.time_minutes)}</span>
-                </div>
-
-                {recipe.used_ingredients.length > 0 && (
-                  <p className="recipe-line">
-                    <strong>{t.usesLabel}</strong> {recipe.used_ingredients.join(", ")}
-                  </p>
-                )}
-
-                {recipe.extra_ingredients.length > 0 && (
-                  <p className="recipe-line muted-text">
-                    <strong>{t.extraLabel}</strong> {recipe.extra_ingredients.join(", ")}
-                  </p>
-                )}
-
-                <ol className="recipe-steps">
-                  {recipe.steps.map((step, sIdx) => (
-                    <li key={sIdx}>{step}</li>
-                  ))}
-                </ol>
-
-                {recipe.leftover_tip && (
-                  <div className="tip-banner">
-                    <strong>{t.leftoverLabel}</strong> {recipe.leftover_tip}
+          <div className="recipe-stack">
+            {result.recipes.map((recipe, idx) => {
+              const isOpen = Boolean(expandedIdx[idx]);
+              return (
+                <article key={`${recipe.title}-${idx}`} className="recipe-card">
+                  <div className="recipe-card-head">
+                    <h3>
+                      {String(idx + 1).padStart(2, "0")} / {recipe.title}
+                    </h3>
+                    <span className="time-pill">{t.minutes(recipe.time_minutes)}</span>
                   </div>
-                )}
 
-                <button
-                  type="button"
-                  className="btn btn-cobalt recipe-log-btn"
-                  onClick={() => onLogDishFromRecipe(recipe.title)}
-                >
-                  {t.btnLogThisDish}
-                </button>
-              </article>
-            ))}
+                  {recipe.used_ingredients.length > 0 && (
+                    <p className="recipe-line">
+                      <strong>{t.usesLabel}</strong> {recipe.used_ingredients.join(" · ")}
+                    </p>
+                  )}
+
+                  {recipe.extra_ingredients.length > 0 && (
+                    <p className="recipe-line muted-text">
+                      <strong>{t.extraLabel}</strong> {recipe.extra_ingredients.join(" · ")}
+                    </p>
+                  )}
+
+                  <button
+                    type="button"
+                    className="btn-collapse-toggle"
+                    style={{ marginTop: "10px" }}
+                    onClick={() => toggleRecipeExpand(idx)}
+                  >
+                    {isOpen ? `▾ ${t.btnHideSteps}` : `▸ ${t.btnShowSteps}`}
+                  </button>
+
+                  {isOpen && (
+                    <div className="recipe-stages">
+                      {recipe.prep_steps && recipe.prep_steps.length > 0 && (
+                        <div className="recipe-stage">
+                          <div className="stage-title">{t.stagePrep}</div>
+                          <ol className="recipe-steps">
+                            {recipe.prep_steps.map((s, sIdx) => (
+                              <li key={sIdx}>{s}</li>
+                            ))}
+                          </ol>
+                        </div>
+                      )}
+
+                      {recipe.marinade_steps && recipe.marinade_steps.length > 0 && (
+                        <div className="recipe-stage stage-marinade">
+                          <div className="stage-title">{t.stageMarinade}</div>
+                          <ol className="recipe-steps">
+                            {recipe.marinade_steps.map((s, sIdx) => (
+                              <li key={sIdx}>{s}</li>
+                            ))}
+                          </ol>
+                        </div>
+                      )}
+
+                      {recipe.steps && recipe.steps.length > 0 && (
+                        <div className="recipe-stage stage-cook">
+                          <div className="stage-title">{t.stageCook}</div>
+                          <ol className="recipe-steps">
+                            {recipe.steps.map((s, sIdx) => (
+                              <li key={sIdx}>{s}</li>
+                            ))}
+                          </ol>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {recipe.leftover_tip && (
+                    <div className="tip-banner" style={{ marginBottom: "12px" }}>
+                      <strong>{t.leftoverLabel}</strong> {recipe.leftover_tip}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    className="btn btn-cobalt recipe-log-btn"
+                    onClick={() => onLogDishFromRecipe(recipe.title)}
+                  >
+                    {t.btnLogThisDish}
+                  </button>
+                </article>
+              );
+            })}
           </div>
         </div>
       )}
