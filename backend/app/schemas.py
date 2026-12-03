@@ -207,7 +207,7 @@ class ShoppingPlanRequest(BaseModel):
     days: int = Field(default=5, ge=2, le=10)
     language: Literal["en", "zh"] = "en"
     preferred_store: str = Field(default="Lidl / Tesco", max_length=60)
-    preference: str = Field(default="", max_length=150)
+    preference: str = Field(default="", max_length=500)
 
 
 class PlannedMealDay(BaseModel):

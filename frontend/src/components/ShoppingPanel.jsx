@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { STORE_OPTIONS } from "../i18n";
 import { formatFoodName, translateToEnglish } from "../foodGlossary";
@@ -17,12 +17,69 @@ export default function ShoppingPanel({
   const [days, setDays] = useState(5);
   const [preferredStore, setPreferredStore] = useState("Aldi");
   const [preference, setPreference] = useState("");
+  const [listening, setListening] = useState(false);
   const [planning, setPlanning] = useState(false);
   const [plan, setPlan] = useState(null);
   const [error, setError] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
   const [stapleMsg, setStapleMsg] = useState("");
   const [copied, setCopied] = useState(false);
+  const recognitionRef = useRef(null);
+
+  const supportsWebSpeech =
+    typeof window !== "undefined" &&
+    Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+
+  useEffect(() => {
+    return () => {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch {
+          // ignore
+        }
+      }
+    };
+  }, []);
+
+  const toggleMic = () => {
+    if (!supportsWebSpeech) return;
+    if (listening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setListening(false);
+      return;
+    }
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const rec = new SpeechRec();
+    rec.lang = lang === "zh" ? "zh-CN" : "en-IE";
+    rec.continuous = true;
+    rec.interimResults = false;
+
+    rec.onresult = (event) => {
+      let transcript = "";
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        if (event.results[i].isFinal) {
+          transcript += event.results[i][0].transcript;
+        }
+      }
+      if (transcript.trim()) {
+        setPreference((prev) =>
+          prev ? `${prev} ${transcript.trim()}` : transcript.trim()
+        );
+      }
+    };
+    rec.onerror = () => {
+      setListening(false);
+    };
+    rec.onend = () => {
+      setListening(false);
+    };
+
+    recognitionRef.current = rec;
+    rec.start();
+    setListening(true);
+  };
 
   // Frequent Staples form
   const [stapleName, setStapleName] = useState("");
@@ -38,6 +95,10 @@ export default function ShoppingPanel({
   const checkedCount = shoppingItems.filter((item) => item.is_checked).length;
 
   const handlePlan = async () => {
+    if (listening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setListening(false);
+    }
     setPlanning(true);
     setError("");
     setStatusMsg("");
@@ -278,21 +339,38 @@ export default function ShoppingPanel({
             ))}
           </div>
 
-          <div className="recipe-controls">
-            <input
-              type="text"
-              value={preference}
-              onChange={(e) => setPreference(e.target.value)}
-              placeholder={t.shopPrefPlaceholder}
-            />
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={handlePlan}
-              disabled={planning}
-            >
-              {planning ? t.shopBtnPlanning : t.shopBtnPlan}
-            </button>
+          <p className="muted-text" style={{ margin: 0 }}>
+            {t.shopVoiceHint}
+          </p>
+
+          <textarea
+            rows={2}
+            className="voice-textarea"
+            value={preference}
+            onChange={(e) => setPreference(e.target.value)}
+            placeholder={t.shopPrefPlaceholder}
+          />
+
+          <div className="voice-toolbar">
+            <div className="top-actions">
+              {supportsWebSpeech && (
+                <button
+                  type="button"
+                  className={`btn ${listening ? "btn-soft-red" : "btn-soft"}`}
+                  onClick={toggleMic}
+                >
+                  {listening ? t.voiceMicStop : t.voiceMicStart}
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handlePlan}
+                disabled={planning}
+              >
+                {planning ? t.shopBtnPlanning : t.shopBtnPlan}
+              </button>
+            </div>
           </div>
         </div>
 
