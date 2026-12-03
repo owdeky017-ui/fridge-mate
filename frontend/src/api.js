@@ -1,0 +1,178 @@
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+
+async function request(path, options = {}) {
+  const response = await fetch(`${API_BASE}${path}`, {
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {}),
+    },
+    ...options,
+  });
+
+  if (!response.ok) {
+    let detail = `Request failed (${response.status})`;
+    try {
+      const data = await response.json();
+      if (data && data.detail) {
+        detail = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail);
+      }
+    } catch {
+      // ignore JSON parse failure on non-JSON error responses
+    }
+    throw new Error(detail);
+  }
+
+  if (response.status === 204) {
+    return null;
+  }
+  return response.json();
+}
+
+export const api = {
+  getHealth() {
+    return request("/api/health");
+  },
+
+  getPresets() {
+    return request("/api/presets");
+  },
+
+  getItems({ storage_zone = "all", item_state = "all" } = {}) {
+    const params = new URLSearchParams();
+    if (storage_zone && storage_zone !== "all") {
+      params.set("storage_zone", storage_zone);
+    }
+    if (item_state && item_state !== "all") {
+      params.set("item_state", item_state);
+    }
+    const qs = params.toString();
+    return request(`/api/items${qs ? `?${qs}` : ""}`);
+  },
+
+  createItem(payload) {
+    return request("/api/items", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateItem(id, payload) {
+    return request(`/api/items/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  openItem(id, payload = { portion: "half" }) {
+    return request(`/api/items/${id}/open`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  freezeItem(id, payload = {}) {
+    return request(`/api/items/${id}/freeze`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  consumeItem(id, reason = "eaten") {
+    return request(`/api/items/${id}/consume`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    });
+  },
+
+  deleteItem(id) {
+    return request(`/api/items/${id}`, {
+      method: "DELETE",
+    });
+  },
+
+  logCookedDish(payload) {
+    return request("/api/items/cooked-dish", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  suggestRecipes(payload) {
+    return request("/api/recipes/suggest", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getCookingHistory(days = null) {
+    const qs = days ? `?days=${days}` : "";
+    return request(`/api/cooking-history${qs}`);
+  },
+
+  addCookingHistory(payload) {
+    return request("/api/cooking-history", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteCookingHistory(id) {
+    return request(`/api/cooking-history/${id}`, {
+      method: "DELETE",
+    });
+  },
+
+  getShoppingList() {
+    return request("/api/shopping");
+  },
+
+  planGroceries(payload) {
+    return request("/api/shopping/plan", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  addShoppingItem(payload) {
+    return request("/api/shopping/items", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  bulkAddShoppingItems(items, replaceExisting = false) {
+    return request("/api/shopping/items/bulk", {
+      method: "POST",
+      body: JSON.stringify({ items, replace_existing: replaceExisting }),
+    });
+  },
+
+  updateShoppingItem(id, payload) {
+    return request(`/api/shopping/items/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteShoppingItem(id) {
+    return request(`/api/shopping/items/${id}`, {
+      method: "DELETE",
+    });
+  },
+
+  clearShoppingItems(checkedOnly = false) {
+    return request(`/api/shopping/items?checked_only=${checkedOnly ? "true" : "false"}`, {
+      method: "DELETE",
+    });
+  },
+
+  importCheckedGroceries() {
+    return request("/api/shopping/import-checked", {
+      method: "POST",
+    });
+  },
+
+  getIcsUrl(id) {
+    return `${API_BASE}/api/items/${id}/ics`;
+  },
+};
