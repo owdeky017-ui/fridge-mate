@@ -14,7 +14,7 @@ export default function ShoppingPanel({
   onImportedToKitchen,
 }) {
   const [days, setDays] = useState(5);
-  const [preferredStore, setPreferredStore] = useState("Aldi / Lidl / Tesco / Dunnes");
+  const [preferredStore, setPreferredStore] = useState("Aldi");
   const [preference, setPreference] = useState("");
   const [planning, setPlanning] = useState(false);
   const [plan, setPlan] = useState(null);
@@ -260,14 +260,21 @@ export default function ShoppingPanel({
             ))}
           </div>
 
+          <div className="day-selector">
+            <span className="muted-text">{t.shopStoreLabel}</span>
+            {["Aldi", "Lidl", "Tesco", "Dunnes", "Any"].map((st) => (
+              <button
+                key={st}
+                type="button"
+                className={`filter-pill ${preferredStore === st ? "active" : ""}`}
+                onClick={() => setPreferredStore(st)}
+              >
+                {st === "Any" ? t.shopStoreAny : st}
+              </button>
+            ))}
+          </div>
+
           <div className="recipe-controls">
-            <input
-              type="text"
-              value={preferredStore}
-              onChange={(e) => setPreferredStore(e.target.value)}
-              aria-label={t.shopStoreLabel}
-              style={{ maxWidth: "240px" }}
-            />
             <input
               type="text"
               value={preference}

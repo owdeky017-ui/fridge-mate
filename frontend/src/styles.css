@@ -45,6 +45,23 @@ select {
   color: inherit;
 }
 
+input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 42px;
+  line-height: 1.2;
+  text-align: left;
+  border-radius: 0;
+}
+
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+}
+
 /* Risograph halftone dot texture */
 .riso-dots {
   background-image: radial-gradient(rgba(22, 66, 184, 0.16) 1px, transparent 1px);

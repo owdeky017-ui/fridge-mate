@@ -461,10 +461,16 @@ def _build_plan_copy_prompt(
     fridge_str = "\n".join(fridge_lines) if fridge_lines else "- (fridge is empty)"
     recent_str = ", ".join(recent_dishes) if recent_dishes else "(none)"
 
+    store_text = (
+        "Aldi / Lidl / Tesco / Dunnes"
+        if payload.preferred_store.strip().lower() in ("any", "")
+        else payload.preferred_store.strip()
+    )
+
     if payload.language == "zh":
         pref = f"\n额外偏好：{payload.preference.strip()}" if payload.preference.strip() else ""
         return (
-            f"我人在爱尔兰，平时逛 {payload.preferred_store}，打算一次买 {payload.days} 天的菜。\n"
+            f"我人在爱尔兰，这趟准备去 {store_text} 买 {payload.days} 天的菜。\n"
             f"目前冰箱里还有：\n{fridge_str}\n"
             f"最近一周已经做过（不想重样）：{recent_str}{pref}\n"
             "请按爱尔兰超市食材耐放程度帮我排一份买菜计划（前两天吃易坏生鲜，后几天吃耐放菜），"
@@ -473,7 +479,7 @@ def _build_plan_copy_prompt(
 
     pref = f"\nExtra preference: {payload.preference.strip()}" if payload.preference.strip() else ""
     return (
-        f"I live in Ireland and shop at {payload.preferred_store}. Plan a {payload.days}-day grocery shop.\n"
+        f"I live in Ireland and am shopping at {store_text}. Plan a {payload.days}-day grocery shop.\n"
         f"Currently in my kitchen:\n{fridge_str}\n"
         f"Dishes I already cooked in the last 7 days (avoid repeating): {recent_str}{pref}\n"
         "Pace meals by shelf life (perishable greens/fish on Day 1-2, longer-keeping veg/meat later) "
@@ -566,6 +572,49 @@ async def _call_ai_shopping_plan(
     return outline, rec_items
 
 
+def _find_logged_lowest_prices() -> Dict[str, tuple[float, str]]:
+    """Read the user's own logged price_entries to surface real historical lowest prices."""
+    lowest: Dict[str, tuple[float, str]] = {}
+    try:
+        with get_db() as conn:
+            rows = conn.execute(
+                "SELECT item_name, price_eur, store FROM price_entries"
+            ).fetchall()
+        for r in rows:
+            key = str(r["item_name"]).strip().lower()
+            price = round(float(r["price_eur"]), 2)
+            store = str(r["store"])
+            if key and (key not in lowest or price < lowest[key][0]):
+                lowest[key] = (price, store)
+    except Exception:
+        pass
+    return lowest
+
+
+def _annotate_with_logged_price(
+    items: List[ShoppingItemCreate], is_zh: bool
+) -> List[ShoppingItemCreate]:
+    logged = _find_logged_lowest_prices()
+    if not logged:
+        return items
+
+    for item in items:
+        item_low = item.name.strip().lower()
+        match = None
+        for logged_name, info in logged.items():
+            if logged_name in item_low or item_low in logged_name:
+                if match is None or info[0] < match[0]:
+                    match = info
+        if match:
+            hint = (
+                f"你记过最低 €{match[0]:.2f} @ {match[1]}"
+                if is_zh
+                else f"Your lowest logged: €{match[0]:.2f} @ {match[1]}"
+            )
+            item.reason = f"{item.reason} · {hint}" if item.reason else hint
+    return items
+
+
 def _local_shopping_plan(
     payload: ShoppingPlanRequest,
     active_items: List[ItemResponse],
@@ -587,6 +636,8 @@ def _local_shopping_plan(
 
     is_zh = payload.language == "zh"
     fridge_haystack = " ".join(i.name.lower() for i in active_items)
+    chosen_store = payload.preferred_store.strip()
+    single_store = chosen_store if chosen_store in ("Aldi", "Lidl", "Tesco", "Dunnes") else ""
 
     day_slots = (
         ["第 1–2 天", "第 3 天", "第 4–5 天", "第 6–7 天"]
@@ -616,11 +667,12 @@ def _local_shopping_plan(
             if any(k in fridge_haystack for k in match_keys):
                 already_have.append(display_name)
                 continue
+            item_store = single_store or item["store"]
             rec_items.append(
                 ShoppingItemCreate(
                     name=display_name,
                     category=item["category"],
-                    store=item["store"],
+                    store=item_store,
                     quantity_hint=item["quantity_hint_zh" if is_zh else "quantity_hint_en"],
                     storage_zone=item["storage_zone"],
                     unopened_days=item["unopened_days"],
@@ -630,6 +682,7 @@ def _local_shopping_plan(
                 )
             )
 
+    rec_items = _annotate_with_logged_price(rec_items, is_zh=is_zh)
     return meal_outline, rec_items, already_have
 
 
@@ -664,6 +717,9 @@ async def generate_shopping_plan(
     try:
         outline, rec_items = await _call_ai_shopping_plan(
             payload, active_items, recent_dishes
+        )
+        rec_items = _annotate_with_logged_price(
+            rec_items, is_zh=(payload.language == "zh")
         )
         notice = (
             f"已通过 AI（{settings.ai_model}）结合冰箱库存与近 7 天做菜记录生成 {payload.days} 天买菜规划。"
