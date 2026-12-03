@@ -176,6 +176,11 @@ export default function App() {
     await loadItems();
   };
 
+  const handleCreateItemsBulk = async (itemsList) => {
+    await api.createItemsBulk(itemsList);
+    await loadItems();
+  };
+
   const handleOpenHalf = async (item) => {
     await api.openItem(item.id, { portion: "half" });
     await loadItems();
@@ -561,6 +566,7 @@ export default function App() {
           t={t}
           onClose={() => setShowAddModal(false)}
           onSave={handleCreateItem}
+          onSaveBulk={handleCreateItemsBulk}
         />
       )}
 

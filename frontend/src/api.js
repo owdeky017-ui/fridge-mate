@@ -86,6 +86,20 @@ export const api = {
     });
   },
 
+  parseItemsText(payload) {
+    return request("/api/items/parse-text", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  createItemsBulk(items) {
+    return request("/api/items/bulk", {
+      method: "POST",
+      body: JSON.stringify({ items }),
+    });
+  },
+
   updateItem(id, payload) {
     return request(`/api/items/${id}`, {
       method: "PATCH",

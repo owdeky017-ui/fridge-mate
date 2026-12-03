@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import Response
 
 from ..schemas import (
+    BulkCreateItemsRequest,
     ConsumeItemRequest,
     FreezeItemRequest,
     ItemCreate,
@@ -12,8 +13,10 @@ from ..schemas import (
     ItemUpdate,
     LogCookedDishRequest,
     OpenItemRequest,
+    ParseItemsRequest,
+    ParseItemsResponse,
 )
-from ..services import calendar_service, items_service
+from ..services import calendar_service, items_service, parse_service
 
 router = APIRouter(prefix="/api/items", tags=["items"])
 
@@ -34,6 +37,16 @@ def get_items(
 @router.post("", response_model=ItemResponse, status_code=201)
 def create_item(payload: ItemCreate) -> ItemResponse:
     return items_service.create_item(payload)
+
+
+@router.post("/parse-text", response_model=ParseItemsResponse)
+async def parse_items_text(payload: ParseItemsRequest) -> ParseItemsResponse:
+    return await parse_service.parse_natural_items(payload)
+
+
+@router.post("/bulk", response_model=List[ItemResponse], status_code=201)
+def create_items_bulk(payload: BulkCreateItemsRequest) -> List[ItemResponse]:
+    return [items_service.create_item(item) for item in payload.items]
 
 
 @router.post("/cooked-dish", status_code=201)

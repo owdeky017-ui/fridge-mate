@@ -22,6 +22,22 @@ class ItemCreate(BaseModel):
     notes: str = Field(default="", max_length=300)
 
 
+class ParseItemsRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=1000)
+    language: Literal["en", "zh"] = "zh"
+    default_store: str = Field(default="Aldi", max_length=40)
+
+
+class ParseItemsResponse(BaseModel):
+    mode: Literal["ai", "local_fallback"]
+    notice: str
+    items: List[ItemCreate]
+
+
+class BulkCreateItemsRequest(BaseModel):
+    items: List[ItemCreate] = Field(..., min_length=1, max_length=50)
+
+
 class ItemUpdate(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=120)
     category: Optional[str] = Field(default=None, max_length=40)
