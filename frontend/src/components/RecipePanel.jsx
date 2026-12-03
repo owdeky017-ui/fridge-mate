@@ -20,6 +20,21 @@ export default function RecipePanel({ items, lang, t, onLogDishFromRecipe }) {
     setExpandedIdx((prev) => ({ ...prev, [idx]: !prev[idx] }));
   };
 
+  const handleDismissRecipe = (idx) => {
+    setResult((prev) => {
+      if (!prev) return null;
+      const remaining = prev.recipes.filter((_, i) => i !== idx);
+      if (remaining.length === 0) return null;
+      return { ...prev, recipes: remaining };
+    });
+    setExpandedIdx({ 0: true });
+  };
+
+  const handleClearResults = () => {
+    setResult(null);
+    setExpandedIdx({ 0: true });
+  };
+
   const handleGenerate = async () => {
     setLoading(true);
     setError("");
@@ -132,6 +147,9 @@ export default function RecipePanel({ items, lang, t, onLogDishFromRecipe }) {
             <button type="button" className="btn btn-soft" onClick={handleCopyPrompt}>
               {copied ? t.copied : t.btnCopyPrompt}
             </button>
+            <button type="button" className="btn btn-soft-red" onClick={handleClearResults}>
+              {t.btnClearRecipes}
+            </button>
           </div>
 
           <div className="recipe-stack">
@@ -143,7 +161,18 @@ export default function RecipePanel({ items, lang, t, onLogDishFromRecipe }) {
                     <h3>
                       {String(idx + 1).padStart(2, "0")} / {recipe.title}
                     </h3>
-                    <span className="time-pill">{t.minutes(recipe.time_minutes)}</span>
+                    <div className="badge-row">
+                      <span className="time-pill">{t.minutes(recipe.time_minutes)}</span>
+                      <button
+                        type="button"
+                        className="btn-mini"
+                        onClick={() => handleDismissRecipe(idx)}
+                        title={t.btnDismissRecipe}
+                        aria-label={t.btnDismissRecipe}
+                      >
+                        ×
+                      </button>
+                    </div>
                   </div>
 
                   {recipe.used_ingredients.length > 0 && (
