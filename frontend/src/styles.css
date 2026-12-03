@@ -1335,7 +1335,7 @@ input[type="date"]::-webkit-date-and-time-value {
 
 .form-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -1347,6 +1347,7 @@ input[type="date"]::-webkit-date-and-time-value {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-width: 0;
   font-family: var(--font-mono);
   font-size: 0.76rem;
   font-weight: 700;
@@ -1354,8 +1355,13 @@ input[type="date"]::-webkit-date-and-time-value {
 
 .form-field input,
 .form-field select {
-  padding: 9px 10px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 44px;
+  padding: 0 10px;
   border: 2px solid var(--ink);
+  border-radius: 0;
   background: var(--paper-bright);
   font-family: var(--font-sans);
   font-size: 0.9rem;
@@ -1717,12 +1723,23 @@ input[type="date"]::-webkit-date-and-time-value {
 
   /* Keep compact 2-col pairs in modals & receipt totals */
   .form-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
 
   .form-span-2 {
     grid-column: span 2;
+  }
+
+  .receipt-form-grid input,
+  .receipt-form-grid select,
+  .inline-price-row input,
+  .inline-form-grid input,
+  .inline-form-grid select,
+  .staple-form-grid input,
+  .staple-form-grid select {
+    height: 44px;
+    padding: 0 10px;
   }
 
   .receipt-form-grid {
