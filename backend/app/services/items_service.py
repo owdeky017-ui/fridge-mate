@@ -101,7 +101,7 @@ def create_item(payload: ItemCreate) -> ItemResponse:
     opened_date = today if payload.item_state == "opened" else None
 
     with get_db() as conn:
-        cursor = conn.execute(
+        new_id = conn.insert_and_get_id(
             """
             INSERT INTO items (
                 name, category, store, storage_zone, item_state, portion,
@@ -126,7 +126,6 @@ def create_item(payload: ItemCreate) -> ItemResponse:
                 now,
             ),
         )
-        new_id = cursor.lastrowid
         row = conn.execute("SELECT * FROM items WHERE id = ?", (new_id,)).fetchone()
     return _row_to_item(row)
 
@@ -256,7 +255,7 @@ def log_cooked_dish(payload: LogCookedDishRequest) -> Dict[str, object]:
 
     with get_db() as conn:
         if payload.save_as_leftover:
-            cursor = conn.execute(
+            dish_id = conn.insert_and_get_id(
                 """
                 INSERT INTO items (
                     name, category, store, storage_zone, item_state, portion,
@@ -278,7 +277,7 @@ def log_cooked_dish(payload: LogCookedDishRequest) -> Dict[str, object]:
                 ),
             )
             dish_row = conn.execute(
-                "SELECT * FROM items WHERE id = ?", (cursor.lastrowid,)
+                "SELECT * FROM items WHERE id = ?", (dish_id,)
             ).fetchone()
             dish_item = _row_to_item(dish_row)
 
@@ -322,7 +321,7 @@ def log_cooked_dish(payload: LogCookedDishRequest) -> Dict[str, object]:
                 )
                 updated_ids.append(upd.item_id)
 
-        hist_cursor = conn.execute(
+        hist_id = conn.insert_and_get_id(
             """
             INSERT INTO cooking_history (
                 dish_name, cooked_date, ingredients_used, notes, had_leftovers, created_at
@@ -337,7 +336,6 @@ def log_cooked_dish(payload: LogCookedDishRequest) -> Dict[str, object]:
                 now,
             ),
         )
-        hist_id = hist_cursor.lastrowid
 
     return {
         "dish": dish_item,

@@ -44,7 +44,7 @@ def list_staples() -> List[StapleItemResponse]:
 def create_staple(payload: StapleItemCreate) -> StapleItemResponse:
     now = _utc_now_iso()
     with get_db() as conn:
-        cursor = conn.execute(
+        new_id = conn.insert_and_get_id(
             """
             INSERT INTO staple_items (
                 name, category, store, quantity_hint, storage_zone,
@@ -64,7 +64,7 @@ def create_staple(payload: StapleItemCreate) -> StapleItemResponse:
             ),
         )
         row = conn.execute(
-            "SELECT * FROM staple_items WHERE id = ?", (cursor.lastrowid,)
+            "SELECT * FROM staple_items WHERE id = ?", (new_id,)
         ).fetchone()
     return _row_to_staple(row)
 

@@ -40,7 +40,7 @@ def create_receipt(payload: ReceiptCreate) -> ReceiptResponse:
     created_entries: List[PriceEntryResponse] = []
 
     with get_db() as conn:
-        cursor = conn.execute(
+        receipt_id = conn.insert_and_get_id(
             """
             INSERT INTO receipts (store, total_eur, purchased_date, notes, created_at)
             VALUES (?, ?, ?, ?, ?)
@@ -53,12 +53,11 @@ def create_receipt(payload: ReceiptCreate) -> ReceiptResponse:
                 now,
             ),
         )
-        receipt_id = cursor.lastrowid
 
         for item in payload.items:
             if not item.item_name.strip():
                 continue
-            entry_cur = conn.execute(
+            entry_id = conn.insert_and_get_id(
                 """
                 INSERT INTO price_entries (
                     receipt_id, item_name, store, price_eur, unit_hint, purchased_date, created_at
@@ -75,7 +74,7 @@ def create_receipt(payload: ReceiptCreate) -> ReceiptResponse:
                 ),
             )
             entry_row = conn.execute(
-                "SELECT * FROM price_entries WHERE id = ?", (entry_cur.lastrowid,)
+                "SELECT * FROM price_entries WHERE id = ?", (entry_id,)
             ).fetchone()
             created_entries.append(_row_to_entry(entry_row))
 
@@ -106,7 +105,7 @@ def create_price_entry(payload: PriceEntryCreate) -> PriceEntryResponse:
     now = _utc_now_iso()
 
     with get_db() as conn:
-        cursor = conn.execute(
+        entry_id = conn.insert_and_get_id(
             """
             INSERT INTO price_entries (
                 receipt_id, item_name, store, price_eur, unit_hint, purchased_date, created_at
@@ -122,7 +121,7 @@ def create_price_entry(payload: PriceEntryCreate) -> PriceEntryResponse:
             ),
         )
         row = conn.execute(
-            "SELECT * FROM price_entries WHERE id = ?", (cursor.lastrowid,)
+            "SELECT * FROM price_entries WHERE id = ?", (entry_id,)
         ).fetchone()
     return _row_to_entry(row)
 

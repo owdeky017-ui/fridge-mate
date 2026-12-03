@@ -191,6 +191,14 @@ export const DICT = {
     pricesLowestTag: (price, store) => `LOWEST €${price.toFixed(2)} @ ${store}`,
     pricesQuickEntryBtn: "+ Log Single Item Price",
     pricesQuickEntrySave: "Save Price",
+
+    // Passcode Lock
+    lockTitle: "Kitchen Passcode",
+    lockSubtitle: "This FridgeMate instance is protected. Enter your passcode once — your browser will remember it.",
+    lockPlaceholder: "Enter passcode...",
+    lockSubmit: "Unlock Kitchen",
+    lockError: "Incorrect passcode. Please try again.",
+    btnLock: "Lock",
   },
   zh: {
     appName: "FridgeMate 冰箱助手",
@@ -384,6 +392,14 @@ export const DICT = {
     pricesLowestTag: (price, store) => `最低 €${price.toFixed(2)} @ ${store}`,
     pricesQuickEntryBtn: "+ 单独记一条单品价格",
     pricesQuickEntrySave: "保存单价",
+
+    // Passcode Lock
+    lockTitle: "厨房访问密码",
+    lockSubtitle: "当前已开启云端访问保护。输一次密码后手机和电脑会自动记住，不会反复弹窗。",
+    lockPlaceholder: "输入你的访问密码...",
+    lockSubmit: "解锁进入冰箱",
+    lockError: "密码不对，请重新输入。",
+    btnLock: "锁定",
   },
 };
 

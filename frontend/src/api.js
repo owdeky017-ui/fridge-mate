@@ -1,12 +1,29 @@
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+const PASSCODE_STORAGE_KEY = "fridgemate_passcode";
+
+export function getStoredPasscode() {
+  return localStorage.getItem(PASSCODE_STORAGE_KEY) || "";
+}
+
+export function setStoredPasscode(code) {
+  localStorage.setItem(PASSCODE_STORAGE_KEY, code.trim());
+}
+
+export function clearStoredPasscode() {
+  localStorage.removeItem(PASSCODE_STORAGE_KEY);
+}
 
 async function request(path, options = {}) {
+  const passcode = getStoredPasscode();
+  const headers = {
+    "Content-Type": "application/json",
+    ...(passcode ? { "X-Fridge-Passcode": passcode } : {}),
+    ...(options.headers || {}),
+  };
+
   const response = await fetch(`${API_BASE}${path}`, {
-    headers: {
-      "Content-Type": "application/json",
-      ...(options.headers || {}),
-    },
     ...options,
+    headers,
   });
 
   if (!response.ok) {
@@ -19,7 +36,9 @@ async function request(path, options = {}) {
     } catch {
       // ignore JSON parse failure on non-JSON error responses
     }
-    throw new Error(detail);
+    const err = new Error(detail);
+    err.status = response.status;
+    throw err;
   }
 
   if (response.status === 204) {
@@ -31,6 +50,17 @@ async function request(path, options = {}) {
 export const api = {
   getHealth() {
     return request("/api/health");
+  },
+
+  getAuthStatus() {
+    return request("/api/auth/status");
+  },
+
+  verifyPasscode(passcode) {
+    return request("/api/auth/verify", {
+      method: "POST",
+      body: JSON.stringify({ passcode }),
+    });
   },
 
   getPresets() {
@@ -227,6 +257,8 @@ export const api = {
   },
 
   getIcsUrl(id) {
-    return `${API_BASE}/api/items/${id}/ics`;
+    const passcode = getStoredPasscode();
+    const qs = passcode ? `?passcode=${encodeURIComponent(passcode)}` : "";
+    return `${API_BASE}/api/items/${id}/ics${qs}`;
   },
 };

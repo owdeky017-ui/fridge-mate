@@ -65,7 +65,7 @@ def create_history(payload: CookingHistoryCreate) -> CookingHistoryResponse:
     now = _utc_now_iso()
 
     with get_db() as conn:
-        cursor = conn.execute(
+        new_id = conn.insert_and_get_id(
             """
             INSERT INTO cooking_history (
                 dish_name, cooked_date, ingredients_used, notes, had_leftovers, created_at
@@ -81,7 +81,7 @@ def create_history(payload: CookingHistoryCreate) -> CookingHistoryResponse:
             ),
         )
         row = conn.execute(
-            "SELECT * FROM cooking_history WHERE id = ?", (cursor.lastrowid,)
+            "SELECT * FROM cooking_history WHERE id = ?", (new_id,)
         ).fetchone()
     return _row_to_history(row)
 

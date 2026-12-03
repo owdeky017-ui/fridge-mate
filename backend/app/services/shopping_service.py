@@ -54,7 +54,7 @@ def list_shopping_items() -> List[ShoppingItemResponse]:
 def add_shopping_item(payload: ShoppingItemCreate) -> ShoppingItemResponse:
     now = _utc_now_iso()
     with get_db() as conn:
-        cursor = conn.execute(
+        new_id = conn.insert_and_get_id(
             """
             INSERT INTO shopping_items (
                 name, category, store, quantity_hint, storage_zone,
@@ -75,7 +75,7 @@ def add_shopping_item(payload: ShoppingItemCreate) -> ShoppingItemResponse:
             ),
         )
         row = conn.execute(
-            "SELECT * FROM shopping_items WHERE id = ?", (cursor.lastrowid,)
+            "SELECT * FROM shopping_items WHERE id = ?", (new_id,)
         ).fetchone()
     return _row_to_shopping(row)
 
@@ -177,7 +177,7 @@ def import_checked_to_kitchen() -> ImportCheckedResponse:
         for row in checked_rows:
             expiry = (today + timedelta(days=row["unopened_days"])).isoformat()
             note = row["quantity_hint"] or row["reason"]
-            cursor = conn.execute(
+            new_item_id = conn.insert_and_get_id(
                 """
                 INSERT INTO items (
                     name, category, store, storage_zone, item_state, portion,
@@ -200,7 +200,7 @@ def import_checked_to_kitchen() -> ImportCheckedResponse:
                 ),
             )
             new_row = conn.execute(
-                "SELECT * FROM items WHERE id = ?", (cursor.lastrowid,)
+                "SELECT * FROM items WHERE id = ?", (new_item_id,)
             ).fetchone()
             imported.append(_row_to_item(new_row))
             conn.execute("DELETE FROM shopping_items WHERE id = ?", (row["id"],))

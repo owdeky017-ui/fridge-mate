@@ -18,8 +18,19 @@ A full-stack shelf-life tracker, cooking history log, grocery planner, and recei
 
 ## Tech Stack
 
-- **Frontend**: React 18, Vite, responsive CSS
-- **Backend**: FastAPI, Pydantic, SQLite, httpx, python-dotenv
+- **Frontend**: React 18, Vite, responsive Risograph × Editorial CSS
+- **Backend**: FastAPI, Pydantic, SQLite (local) / PostgreSQL (cloud via `psycopg`), httpx, python-dotenv
+- **Deployment**: Multi-stage Docker (`Dockerfile` + `render.yaml`) — single service serving both `/api/*` and the built React SPA
+
+## Free Cloud Deployment (Render + Neon / Supabase)
+
+1. Push this repository to GitHub.
+2. Create a free PostgreSQL database on **Neon** (or **Supabase**) and copy its `DATABASE_URL` (`postgresql://...`).
+3. On **Render**, click **New + → Blueprint** (or **Web Service** with Docker runtime), select your GitHub repo, and set these environment variables:
+   - `DATABASE_URL`: your Neon/Supabase PostgreSQL connection string
+   - `APP_PASSCODE`: your personal kitchen unlock passcode (keeps public visitors from editing your fridge)
+   - `AI_API_KEY` *(optional)*: Gemini / OpenAI-compatible key for live AI recipes & grocery plans
+4. Once live, open your `https://<app>.onrender.com` URL on your phone in Aldi / Lidl / Tesco / Dunnes and add it to your phone Home Screen.
 
 ## Local Setup (Windows PowerShell)
 

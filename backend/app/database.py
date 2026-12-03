@@ -1,20 +1,80 @@
-"""SQLite connection helper and schema initialization."""
+"""Dual-engine database helper: local SQLite by default, PostgreSQL when DATABASE_URL is set."""
 
-import sqlite3
 from contextlib import contextmanager
-from typing import Iterator
+import sqlite3
+from typing import Any, Iterator, Sequence
 
 from .config import settings
 
 
-def init_db() -> None:
-    """Create database tables if they do not exist."""
+class DBConnection:
+    """Thin adapter exposing a uniform execute / insert_and_get_id interface for SQLite and PostgreSQL."""
+
+    def __init__(self, raw_conn: Any, is_postgres: bool) -> None:
+        self._conn = raw_conn
+        self.is_postgres = is_postgres
+
+    def _adapt_sql(self, sql: str) -> str:
+        if not self.is_postgres:
+            return sql
+        return sql.replace("?", "%s")
+
+    def execute(self, sql: str, params: Sequence[Any] = ()) -> Any:
+        adapted = self._adapt_sql(sql)
+        return self._conn.execute(adapted, params)
+
+    def insert_and_get_id(self, sql: str, params: Sequence[Any] = ()) -> int:
+        if self.is_postgres:
+            adapted = self._adapt_sql(sql).rstrip().rstrip(";") + " RETURNING id"
+            cur = self._conn.execute(adapted, params)
+            row = cur.fetchone()
+            return int(row["id"])
+        cur = self._conn.execute(sql, params)
+        return int(cur.lastrowid)
+
+
+def _connect_raw() -> Any:
+    if settings.is_postgres:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        return psycopg.connect(settings.database_url, row_factory=dict_row)
+
     settings.database_path.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(settings.database_path) as conn:
+    conn = sqlite3.connect(settings.database_path)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+@contextmanager
+def get_db() -> Iterator[DBConnection]:
+    """Yield a wrapped DB connection with automatic commit/rollback."""
+    raw = _connect_raw()
+    wrapped = DBConnection(raw, is_postgres=settings.is_postgres)
+    try:
+        yield wrapped
+        raw.commit()
+    except Exception:
+        raw.rollback()
+        raise
+    finally:
+        raw.close()
+
+
+def init_db() -> None:
+    """Create database tables if they do not exist (SQLite or PostgreSQL)."""
+    id_col = (
+        "SERIAL PRIMARY KEY"
+        if settings.is_postgres
+        else "INTEGER PRIMARY KEY AUTOINCREMENT"
+    )
+    real_col = "DOUBLE PRECISION" if settings.is_postgres else "REAL"
+
+    with get_db() as conn:
         conn.execute(
-            """
+            f"""
             CREATE TABLE IF NOT EXISTS items (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {id_col},
                 name TEXT NOT NULL,
                 category TEXT NOT NULL,
                 store TEXT NOT NULL DEFAULT 'Tesco',
@@ -40,9 +100,9 @@ def init_db() -> None:
             """
         )
         conn.execute(
-            """
+            f"""
             CREATE TABLE IF NOT EXISTS cooking_history (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {id_col},
                 dish_name TEXT NOT NULL,
                 cooked_date TEXT NOT NULL,
                 ingredients_used TEXT NOT NULL DEFAULT '',
@@ -59,9 +119,9 @@ def init_db() -> None:
             """
         )
         conn.execute(
-            """
+            f"""
             CREATE TABLE IF NOT EXISTS shopping_items (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {id_col},
                 name TEXT NOT NULL,
                 category TEXT NOT NULL DEFAULT 'other',
                 store TEXT NOT NULL DEFAULT 'Tesco',
@@ -77,9 +137,9 @@ def init_db() -> None:
             """
         )
         conn.execute(
-            """
+            f"""
             CREATE TABLE IF NOT EXISTS staple_items (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {id_col},
                 name TEXT NOT NULL,
                 category TEXT NOT NULL DEFAULT 'other',
                 store TEXT NOT NULL DEFAULT 'Aldi',
@@ -93,11 +153,11 @@ def init_db() -> None:
             """
         )
         conn.execute(
-            """
+            f"""
             CREATE TABLE IF NOT EXISTS receipts (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {id_col},
                 store TEXT NOT NULL DEFAULT 'Aldi',
-                total_eur REAL NOT NULL,
+                total_eur {real_col} NOT NULL,
                 purchased_date TEXT NOT NULL,
                 notes TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL
@@ -111,17 +171,16 @@ def init_db() -> None:
             """
         )
         conn.execute(
-            """
+            f"""
             CREATE TABLE IF NOT EXISTS price_entries (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                receipt_id INTEGER,
+                id {id_col},
+                receipt_id INTEGER REFERENCES receipts(id) ON DELETE CASCADE,
                 item_name TEXT NOT NULL,
                 store TEXT NOT NULL DEFAULT 'Aldi',
-                price_eur REAL NOT NULL,
+                price_eur {real_col} NOT NULL,
                 unit_hint TEXT NOT NULL DEFAULT '',
                 purchased_date TEXT NOT NULL,
-                created_at TEXT NOT NULL,
-                FOREIGN KEY (receipt_id) REFERENCES receipts(id) ON DELETE CASCADE
+                created_at TEXT NOT NULL
             )
             """
         )
@@ -131,19 +190,3 @@ def init_db() -> None:
             ON price_entries (item_name, purchased_date DESC)
             """
         )
-        conn.commit()
-
-
-@contextmanager
-def get_db() -> Iterator[sqlite3.Connection]:
-    """Yield a SQLite connection with row factory enabled."""
-    conn = sqlite3.connect(settings.database_path)
-    conn.row_factory = sqlite3.Row
-    try:
-        yield conn
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()

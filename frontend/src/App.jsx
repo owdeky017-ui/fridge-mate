@@ -1,5 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { api } from "./api";
+import {
+  api,
+  clearStoredPasscode,
+  getStoredPasscode,
+  setStoredPasscode,
+} from "./api";
 import { DICT } from "./i18n";
 import SummaryBar from "./components/SummaryBar";
 import ItemCard from "./components/ItemCard";
@@ -25,6 +30,11 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [hasBackendError, setHasBackendError] = useState(false);
 
+  const [passcodeRequired, setPasscodeRequired] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const [passcodeInput, setPasscodeInput] = useState("");
+  const [passcodeError, setPasscodeError] = useState(false);
+
   const [showAddModal, setShowAddModal] = useState(false);
   const [showCookedModal, setShowCookedModal] = useState(false);
   const [prefillDishName, setPrefillDishName] = useState("");
@@ -42,7 +52,12 @@ export default function App() {
     try {
       const fetchedItems = await api.getItems();
       setItems(fetchedItems);
-    } catch {
+    } catch (err) {
+      if (err && err.status === 401) {
+        clearStoredPasscode();
+        setLocked(true);
+        return;
+      }
       setHasBackendError(true);
     } finally {
       setLoading(false);
@@ -54,7 +69,7 @@ export default function App() {
       const data = await api.getCookingHistory();
       setHistory(data);
     } catch {
-      // ignore if backend unavailable
+      // ignore if backend unavailable or locked
     }
   }, []);
 
@@ -63,7 +78,7 @@ export default function App() {
       const data = await api.getShoppingList();
       setShoppingItems(data);
     } catch {
-      // ignore if backend unavailable
+      // ignore if backend unavailable or locked
     }
   }, []);
 
@@ -72,7 +87,7 @@ export default function App() {
       const data = await api.getStaples();
       setStaples(data);
     } catch {
-      // ignore if backend unavailable
+      // ignore if backend unavailable or locked
     }
   }, []);
 
@@ -81,23 +96,70 @@ export default function App() {
       const data = await api.getPriceDashboard();
       setPriceDashboard(data);
     } catch {
-      // ignore if backend unavailable
+      // ignore if backend unavailable or locked
     }
   }, []);
 
-  useEffect(() => {
-    loadItems();
-    loadHistory();
-    loadShopping();
-    loadStaples();
-    loadPrices();
-    api
-      .getPresets()
-      .then(setPresets)
-      .catch(() => {
-        setHasBackendError(true);
-      });
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    await Promise.all([
+      loadItems(),
+      loadHistory(),
+      loadShopping(),
+      loadStaples(),
+      loadPrices(),
+      api
+        .getPresets()
+        .then(setPresets)
+        .catch(() => {}),
+    ]);
   }, [loadItems, loadHistory, loadShopping, loadStaples, loadPrices]);
+
+  useEffect(() => {
+    let active = true;
+    async function bootstrap() {
+      try {
+        const auth = await api.getAuthStatus();
+        if (!active) return;
+        const required = Boolean(auth?.passcode_required);
+        setPasscodeRequired(required);
+        if (required && !getStoredPasscode()) {
+          setLocked(true);
+          setLoading(false);
+          return;
+        }
+      } catch {
+        // Proceed to loadAll so backend error banner displays if server is down
+      }
+      if (active) {
+        await loadAll();
+      }
+    }
+    bootstrap();
+    return () => {
+      active = false;
+    };
+  }, [loadAll]);
+
+  const handleUnlock = async (e) => {
+    e.preventDefault();
+    if (!passcodeInput.trim()) return;
+    setPasscodeError(false);
+    try {
+      await api.verifyPasscode(passcodeInput.trim());
+      setStoredPasscode(passcodeInput.trim());
+      setPasscodeInput("");
+      setLocked(false);
+      await loadAll();
+    } catch {
+      setPasscodeError(true);
+    }
+  };
+
+  const handleManualLock = () => {
+    clearStoredPasscode();
+    setLocked(true);
+  };
 
   const filteredItems = items.filter((item) => {
     if (zoneFilter !== "all" && item.storage_zone !== zoneFilter) return false;
@@ -187,6 +249,45 @@ export default function App() {
     );
   };
 
+  if (locked) {
+    return (
+      <div className="app-shell">
+        <header className="top-bar">
+          <div className="top-bar-inner">
+            <div className="brand">
+              <div className="brand-eyebrow">{t.mastheadEyebrow}</div>
+              <h1>{t.appName}</h1>
+            </div>
+            <button type="button" className="btn btn-masthead" onClick={toggleLanguage}>
+              {t.langToggle}
+            </button>
+          </div>
+        </header>
+        <main className="main-content">
+          <div className="lock-card panel-card panel-card-dots riso-dots">
+            <h2>{t.lockTitle}</h2>
+            <p className="muted-text">{t.lockSubtitle}</p>
+            <form onSubmit={handleUnlock} className="stack-inner" style={{ marginTop: "14px" }}>
+              <input
+                type="password"
+                autoFocus
+                required
+                value={passcodeInput}
+                onChange={(e) => setPasscodeInput(e.target.value)}
+                placeholder={t.lockPlaceholder}
+                className="lock-input"
+              />
+              {passcodeError && <div className="error-banner">{t.lockError}</div>}
+              <button type="submit" className="btn btn-primary">
+                {t.lockSubmit}
+              </button>
+            </form>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="app-shell">
       <header className="top-bar">
@@ -214,6 +315,11 @@ export default function App() {
             <button type="button" className="btn btn-masthead" onClick={toggleLanguage}>
               {t.langToggle}
             </button>
+            {passcodeRequired && (
+              <button type="button" className="btn btn-masthead" onClick={handleManualLock}>
+                {t.btnLock}
+              </button>
+            )}
           </div>
         </div>
       </header>
