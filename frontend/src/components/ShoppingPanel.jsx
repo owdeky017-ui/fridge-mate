@@ -2,24 +2,36 @@ import React, { useState } from "react";
 import { api } from "../api";
 import { STORE_OPTIONS } from "../i18n";
 
+const GROCERY_STORES = STORE_OPTIONS.filter((s) => s !== "Homemade");
+
 export default function ShoppingPanel({
   shoppingItems,
+  staples = [],
   lang,
   t,
   onRefreshShopping,
+  onRefreshStaples,
   onImportedToKitchen,
 }) {
   const [days, setDays] = useState(5);
-  const [preferredStore, setPreferredStore] = useState("Lidl / Tesco / Dunnes");
+  const [preferredStore, setPreferredStore] = useState("Aldi / Lidl / Tesco / Dunnes");
   const [preference, setPreference] = useState("");
   const [planning, setPlanning] = useState(false);
   const [plan, setPlan] = useState(null);
   const [error, setError] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
+  const [stapleMsg, setStapleMsg] = useState("");
   const [copied, setCopied] = useState(false);
 
+  // Frequent Staples form
+  const [stapleName, setStapleName] = useState("");
+  const [stapleQty, setStapleQty] = useState("");
+  const [stapleStore, setStapleStore] = useState("Aldi");
+  const [stapleDays, setStapleDays] = useState(7);
+
+  // Manual shopping item form
   const [manualName, setManualName] = useState("");
-  const [manualStore, setManualStore] = useState("Lidl");
+  const [manualStore, setManualStore] = useState("Aldi");
   const [manualQty, setManualQty] = useState("");
 
   const checkedCount = shoppingItems.filter((item) => item.is_checked).length;
@@ -47,6 +59,46 @@ export default function ShoppingPanel({
     if (!plan?.recommended_items?.length) return;
     await api.bulkAddShoppingItems(plan.recommended_items, replaceExisting);
     await onRefreshShopping();
+  };
+
+  const handleAddStaple = async (e) => {
+    e.preventDefault();
+    if (!stapleName.trim()) return;
+    await api.createStaple({
+      name: stapleName.trim(),
+      store: stapleStore,
+      quantity_hint: stapleQty.trim(),
+      unopened_days: Number(stapleDays) || 7,
+      opened_days: Math.min(3, Number(stapleDays) || 3),
+    });
+    setStapleName("");
+    setStapleQty("");
+    await onRefreshStaples();
+  };
+
+  const handleDeleteStaple = async (id) => {
+    await api.deleteStaple(id);
+    await onRefreshStaples();
+  };
+
+  const handlePushStaples = async (ids = null) => {
+    const res = await api.pushStaplesToShopping(ids);
+    setStapleMsg(t.staplesPushedMsg(res.added_count, res.skipped_count));
+    await onRefreshShopping();
+  };
+
+  const handlePinShoppingItemAsStaple = async (item) => {
+    await api.createStaple({
+      name: item.name,
+      category: item.category,
+      store: item.store,
+      quantity_hint: item.quantity_hint,
+      storage_zone: item.storage_zone,
+      unopened_days: item.unopened_days,
+      opened_days: item.opened_days,
+      freezer_days: item.freezer_days,
+    });
+    await onRefreshStaples();
   };
 
   const handleManualAdd = async (e) => {
@@ -97,8 +149,99 @@ export default function ShoppingPanel({
 
   return (
     <section className="stack-section">
-      {/* Part 1: Grocery Planner */}
-      <div className="panel-card">
+      {/* Part 1: Frequent Staples (Quick Rebuy — Aldi / Lidl / Tesco / Dunnes) */}
+      <div className="panel-card stack-inner">
+        <div className="preset-header-row">
+          <div>
+            <h2>
+              {t.staplesTitle} ({staples.length})
+            </h2>
+            <p className="muted-text" style={{ margin: "2px 0 0" }}>
+              {t.staplesSubtitle}
+            </p>
+          </div>
+          {staples.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => handlePushStaples(null)}
+            >
+              {t.staplesAddAllBtn}
+            </button>
+          )}
+        </div>
+
+        <form onSubmit={handleAddStaple} className="staple-form-grid">
+          <input
+            type="text"
+            required
+            value={stapleName}
+            onChange={(e) => setStapleName(e.target.value)}
+            placeholder={t.staplesNamePlaceholder}
+          />
+          <input
+            type="text"
+            value={stapleQty}
+            onChange={(e) => setStapleQty(e.target.value)}
+            placeholder={t.staplesQtyPlaceholder}
+          />
+          <select value={stapleStore} onChange={(e) => setStapleStore(e.target.value)}>
+            {GROCERY_STORES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+          <input
+            type="number"
+            min="1"
+            max="365"
+            value={stapleDays}
+            onChange={(e) => setStapleDays(e.target.value)}
+            title={t.staplesDaysPlaceholder}
+            aria-label={t.staplesDaysPlaceholder}
+          />
+          <button type="submit" className="btn btn-cobalt">
+            {t.staplesSaveBtn}
+          </button>
+        </form>
+
+        {stapleMsg && <div className="tip-banner">{stapleMsg}</div>}
+
+        {staples.length === 0 ? (
+          <p className="muted-text">{t.staplesEmpty}</p>
+        ) : (
+          <div className="staple-grid">
+            {staples.map((st) => (
+              <div key={st.id} className="staple-chip">
+                <button
+                  type="button"
+                  className="staple-chip-add"
+                  onClick={() => handlePushStaples([st.id])}
+                >
+                  <span className="store-stamp">{st.store}</span>
+                  <strong>{st.name}</strong>
+                  {st.quantity_hint && (
+                    <span className="muted-text">· {st.quantity_hint}</span>
+                  )}
+                  <span className="staple-days">{st.unopened_days}D</span>
+                </button>
+                <button
+                  type="button"
+                  className="staple-chip-del"
+                  onClick={() => handleDeleteStaple(st.id)}
+                  aria-label="Delete staple"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Part 2: Shelf-Life-Paced Grocery Planner */}
+      <div className="panel-card panel-card-dots riso-dots">
         <h2>{t.shopTitle}</h2>
         <p className="muted-text">{t.shopSubtitle}</p>
 
@@ -123,7 +266,7 @@ export default function ShoppingPanel({
               value={preferredStore}
               onChange={(e) => setPreferredStore(e.target.value)}
               aria-label={t.shopStoreLabel}
-              style={{ maxWidth: "220px" }}
+              style={{ maxWidth: "240px" }}
             />
             <input
               type="text"
@@ -165,8 +308,15 @@ export default function ShoppingPanel({
           )}
 
           {plan.avoided_recent_dishes.length > 0 && (
-            <div className="tip-banner">
-              <strong>{t.avoidedBanner}</strong> {plan.avoided_recent_dishes.join(" · ")}
+            <div className="avoid-banner riso-dots">
+              <div className="avoid-banner-head">NO-REPEAT // {t.avoidedBanner}</div>
+              <div className="avoid-tags">
+                {plan.avoided_recent_dishes.map((dish, idx) => (
+                  <span key={`${dish}-${idx}`} className="avoid-stamp">
+                    {dish}
+                  </span>
+                ))}
+              </div>
             </div>
           )}
 
@@ -227,7 +377,7 @@ export default function ShoppingPanel({
         </div>
       )}
 
-      {/* Part 2: Active Checkable Shopping List */}
+      {/* Part 3: Active Checkable Shopping List */}
       <div className="panel-card stack-inner">
         <div className="preset-header-row">
           <h2>
@@ -271,7 +421,7 @@ export default function ShoppingPanel({
             placeholder={t.shopManualQtyPlaceholder}
           />
           <select value={manualStore} onChange={(e) => setManualStore(e.target.value)}>
-            {STORE_OPTIONS.filter((s) => s !== "Homemade").map((s) => (
+            {GROCERY_STORES.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
@@ -306,7 +456,15 @@ export default function ShoppingPanel({
                   </div>
                 </label>
                 <div className="badge-row">
-                  <span className="badge badge-neutral">{item.store}</span>
+                  <span className="store-stamp">{item.store}</span>
+                  <button
+                    type="button"
+                    className="btn-mini"
+                    onClick={() => handlePinShoppingItemAsStaple(item)}
+                    title={t.staplesPinBtn}
+                  >
+                    ★ {t.staplesPinBtn}
+                  </button>
                   <button
                     type="button"
                     className="btn-mini"

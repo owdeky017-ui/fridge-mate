@@ -205,3 +205,99 @@ class ShoppingPlanResponse(BaseModel):
 class ImportCheckedResponse(BaseModel):
     imported_count: int
     imported_items: List[ItemResponse]
+
+
+class StapleItemCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    category: str = Field(default="other", max_length=40)
+    store: str = Field(default="Aldi", max_length=40)
+    quantity_hint: str = Field(default="", max_length=80)
+    storage_zone: StorageZone = "fridge"
+    unopened_days: int = Field(default=6, ge=1, le=365)
+    opened_days: int = Field(default=3, ge=1, le=365)
+    freezer_days: int = Field(default=60, ge=7, le=365)
+
+
+class StapleItemResponse(BaseModel):
+    id: int
+    name: str
+    category: str
+    store: str
+    quantity_hint: str
+    storage_zone: StorageZone
+    unopened_days: int
+    opened_days: int
+    freezer_days: int
+    created_at: str
+
+
+class StaplesToShoppingResponse(BaseModel):
+    added_count: int
+    skipped_count: int
+    shopping_items: List[ShoppingItemResponse]
+
+
+class PriceEntryInline(BaseModel):
+    item_name: str = Field(..., min_length=1, max_length=120)
+    price_eur: float = Field(..., gt=0, le=9999)
+    unit_hint: str = Field(default="", max_length=60)
+
+
+class PriceEntryCreate(PriceEntryInline):
+    store: str = Field(default="Aldi", max_length=40)
+    purchased_date: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+class PriceEntryResponse(BaseModel):
+    id: int
+    receipt_id: Optional[int]
+    item_name: str
+    store: str
+    price_eur: float
+    unit_hint: str
+    purchased_date: str
+    created_at: str
+
+
+class ReceiptCreate(BaseModel):
+    store: str = Field(default="Aldi", max_length=40)
+    total_eur: float = Field(..., gt=0, le=99999)
+    purchased_date: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    notes: str = Field(default="", max_length=250)
+    items: List[PriceEntryInline] = Field(default_factory=list)
+
+
+class ReceiptResponse(BaseModel):
+    id: int
+    store: str
+    total_eur: float
+    purchased_date: str
+    notes: str
+    items: List[PriceEntryResponse] = Field(default_factory=list)
+    created_at: str
+
+
+class StoreSpendSummary(BaseModel):
+    store: str
+    total_eur: float
+    receipt_count: int
+
+
+class ItemPriceComparison(BaseModel):
+    item_name: str
+    lowest_price_eur: float
+    lowest_store: str
+    latest_price_eur: float
+    latest_store: str
+    entry_count: int
+    entries: List[PriceEntryResponse]
+
+
+class PriceDashboardResponse(BaseModel):
+    this_week_eur: float
+    this_month_eur: float
+    all_time_eur: float
+    receipt_count: int
+    by_store: List[StoreSpendSummary]
+    receipts: List[ReceiptResponse]
+    comparisons: List[ItemPriceComparison]

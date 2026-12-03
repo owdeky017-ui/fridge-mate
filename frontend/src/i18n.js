@@ -8,13 +8,21 @@ export const DICT = {
     tabRecipes: "What to Cook",
     tabHistory: "Cooking History",
     tabShopping: "Grocery Planner",
+    tabPrices: "Receipts & Prices",
     langToggle: "中文",
 
-    // Summary
+    // Summary & Section headers
+    mastheadEyebrow: "RISO KITCHEN EDITION · DUBLIN",
     expired: "Expired",
-    urgent: "Use in 0–2d",
-    soon: "Soon (3–4d)",
-    fresh: "Fresh (5d+)",
+    urgent: "Urgent (0–2d)",
+    soon: "Soon",
+    fresh: "Total",
+    secOpenedTitle: "Opened & Half-Used",
+    secCookedTitle: "Cooked Dishes & Leftovers",
+    secSealedTitle: "Sealed Retail Packs",
+    btnQuickOpen: "Open",
+    btnQuickDone: "Done",
+    itemsUnit: (n) => `${n} ${n === 1 ? "ITEM" : "ITEMS"}`,
 
     // Filters
     zoneAll: "All Zones",
@@ -47,7 +55,7 @@ export const DICT = {
 
     // Empty & Status
     emptyTitle: "Your kitchen list is empty",
-    emptyHint: "Add groceries from Lidl, Tesco, or Dunnes, or log a cooked dish to start tracking.",
+    emptyHint: "Add groceries from Aldi, Lidl, Tesco, or Dunnes, or log a cooked dish to start tracking.",
     loading: "Loading kitchen items...",
     backendError: "Cannot reach backend API. Make sure FastAPI is running on port 8000.",
     safetyNote: "Default days follow general Irish/UK food safety guidance. Always check printed Use-By dates and smell/look before eating.",
@@ -144,6 +152,45 @@ export const DICT = {
     shopBtnClearChecked: "Clear Checked",
     shopListEmpty: "Your shopping list is empty. Generate a plan above or add items manually.",
     shopImportedMsg: (n) => `Imported ${n} items into your kitchen as unopened packs!`,
+
+    // Frequent Staples (Quick Rebuy)
+    staplesTitle: "Frequent Staples (Quick Rebuy)",
+    staplesSubtitle: "Save your regular Aldi / Lidl / Tesco / Dunnes buys here — click any item or push all into your shopping list before heading out.",
+    staplesAddAllBtn: "Add All to Shopping List",
+    staplesNamePlaceholder: "Regular item (e.g. Aldi Chicken Breast, Fresh Milk)...",
+    staplesQtyPlaceholder: "Qty (e.g. 1 pack)",
+    staplesDaysPlaceholder: "Sealed days",
+    staplesSaveBtn: "+ Save Staple",
+    staplesEmpty: "No saved staples yet. Add your weekly Aldi/Lidl essentials above.",
+    staplesPushedMsg: (added, skipped) =>
+      skipped > 0
+        ? `Added ${added} staples to your shopping list (${skipped} already on list).`
+        : `Added ${added} staples to your shopping list!`,
+    staplesPinBtn: "Save as Staple",
+
+    // Receipts & Prices (Two-Layer)
+    pricesTitle: "Grocery Receipts & Price Book",
+    pricesSubtitle: "Log your receipt total in 3 seconds. Expand the optional section only when you want to note a key item's price.",
+    pricesThisWeek: "Last 7 Days",
+    pricesThisMonth: "This Month",
+    pricesAllTime: "All Recorded",
+    pricesStoreLabel: "Store",
+    pricesTotalPlaceholder: "Total (€), e.g. 24.85",
+    pricesNotePlaceholder: "Note (optional, e.g. Dunnes €10 off €50)",
+    pricesSaveReceiptBtn: "+ Save Receipt",
+    pricesExpandItems: "Optional: also note 1–2 key item prices from this receipt",
+    pricesCollapseItems: "Hide optional item prices",
+    pricesItemNamePlaceholder: "Item (e.g. Chicken Breast, Salmon)",
+    pricesItemPricePlaceholder: "Price (€)",
+    pricesItemUnitPlaceholder: "Size (e.g. 500g, 1L)",
+    pricesAddRowBtn: "+ Add Another Item",
+    pricesReceiptsSection: "Receipt Log",
+    pricesReceiptsEmpty: "No receipts logged yet. Enter your Aldi / Lidl / Tesco / Dunnes total above.",
+    pricesCompareSection: "Key Item Price Comparison",
+    pricesCompareEmpty: "No single-item prices logged yet — expand the optional drawer when saving a receipt or log one below.",
+    pricesLowestTag: (price, store) => `LOWEST €${price.toFixed(2)} @ ${store}`,
+    pricesQuickEntryBtn: "+ Log Single Item Price",
+    pricesQuickEntrySave: "Save Price",
   },
   zh: {
     appName: "FridgeMate 冰箱助手",
@@ -154,13 +201,21 @@ export const DICT = {
     tabRecipes: "今天做什么菜",
     tabHistory: "做菜记录",
     tabShopping: "买菜规划",
+    tabPrices: "账本与比价",
     langToggle: "EN",
 
-    // Summary
+    // Summary & Section headers
+    mastheadEyebrow: "RISO KITCHEN EDITION · DUBLIN",
     expired: "已过期",
-    urgent: "0–2 天紧急",
-    soon: "3–4 天尽快",
-    fresh: "5 天以上新鲜",
+    urgent: "0–2天紧急",
+    soon: "近期",
+    fresh: "库存总计",
+    secOpenedTitle: "已开封 · 优先用完",
+    secCookedTitle: "做好的菜 · 剩菜计时",
+    secSealedTitle: "未开封 · 超市密封包装",
+    btnQuickOpen: "开封",
+    btnQuickDone: "吃完",
+    itemsUnit: (n) => `${n} 项`,
 
     // Filters
     zoneAll: "全部区域",
@@ -193,7 +248,7 @@ export const DICT = {
 
     // Empty & Status
     emptyTitle: "冰箱清单还是空的",
-    emptyHint: "点右上角添加 Lidl / Tesco / Dunnes 买的食材，或者登记刚做好的菜。",
+    emptyHint: "点右上角添加 Aldi / Lidl / Tesco / Dunnes 买的食材，或者登记刚做好的菜。",
     loading: "正在读取冰箱数据...",
     backendError: "连不上后端接口，请确认 FastAPI 已在 8000 端口启动。",
     safetyNote: "默认保质天数参考爱尔兰/英国常见食品安全建议，实际请优先以包装 Use-By 日期和气味状态为准。",
@@ -290,7 +345,54 @@ export const DICT = {
     shopBtnClearChecked: "清空已勾选",
     shopListEmpty: "购物清单还是空的，点上面生成买菜方案，或手动加几样。",
     shopImportedMsg: (n) => `已把买回来的 ${n} 样食材按爱尔兰未开封默认天数入库冰箱！`,
+
+    // Frequent Staples (Quick Rebuy)
+    staplesTitle: "常买清单 · 一键复购",
+    staplesSubtitle: "把每次去 Aldi（奥乐齐）/ Lidl / Tesco / Dunnes 必买的食材存这里，逛超市前点单个或一键全加进购物清单。",
+    staplesAddAllBtn: "全部一键加入购物清单",
+    staplesNamePlaceholder: "常买食材（如：Aldi 鲜牛奶、鸡胸肉、鸡蛋）...",
+    staplesQtyPlaceholder: "分量（如 1 盒）",
+    staplesDaysPlaceholder: "未开封天数",
+    staplesSaveBtn: "+ 存为常买",
+    staplesEmpty: "还没有保存常买食材，在上面加几样每周必买的 Aldi / Lidl 固定款吧。",
+    staplesPushedMsg: (added, skipped) =>
+      skipped > 0
+        ? `已将 ${added} 样常买加入购物清单（另有 ${skipped} 样已在清单中自动跳过）。`
+        : `已将 ${added} 样常买加入购物清单！`,
+    staplesPinBtn: "存常买",
+
+    // Receipts & Prices (Two-Layer)
+    pricesTitle: "买菜小票账本 · 大件比价",
+    pricesSubtitle: "默认 3 秒只记小票总金额（€）；想记某盒肉/奶多少钱时，再展开下面的可选区顺手记一条就行。",
+    pricesThisWeek: "近 7 天花费",
+    pricesThisMonth: "本月花费",
+    pricesAllTime: "累计记录",
+    pricesStoreLabel: "超市",
+    pricesTotalPlaceholder: "小票总额 (€)，如 24.85",
+    pricesNotePlaceholder: "备注（可选，如 Dunnes 满50减10券）",
+    pricesSaveReceiptBtn: "+ 记一张小票",
+    pricesExpandItems: "顺手记 1–2 样大件单价（可选，平时可不填）",
+    pricesCollapseItems: "收起可选单品价格",
+    pricesItemNamePlaceholder: "品名（如 鸡胸肉、三文鱼、鲜奶）",
+    pricesItemPricePlaceholder: "单价 (€)",
+    pricesItemUnitPlaceholder: "规格（如 500g、1L）",
+    pricesAddRowBtn: "+ 再加一行单品",
+    pricesReceiptsSection: "小票账单流水",
+    pricesReceiptsEmpty: "还没有小票记录，在上面填超市和总金额就能 3 秒记一笔。",
+    pricesCompareSection: "单品比价本（自动标历史最低）",
+    pricesCompareEmpty: "还没有记过单品价格——记小票时展开可选栏，或在下面直接单记一条即可开始比价。",
+    pricesLowestTag: (price, store) => `最低 €${price.toFixed(2)} @ ${store}`,
+    pricesQuickEntryBtn: "+ 单独记一条单品价格",
+    pricesQuickEntrySave: "保存单价",
   },
 };
 
-export const STORE_OPTIONS = ["Lidl", "Tesco", "Dunnes", "Asian Market", "Homemade", "Other"];
+export const STORE_OPTIONS = [
+  "Aldi",
+  "Lidl",
+  "Tesco",
+  "Dunnes",
+  "Asian Market",
+  "Homemade",
+  "Other",
+];

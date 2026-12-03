@@ -8,6 +8,7 @@ import LogCookedModal from "./components/LogCookedModal";
 import RecipePanel from "./components/RecipePanel";
 import HistoryPanel from "./components/HistoryPanel";
 import ShoppingPanel from "./components/ShoppingPanel";
+import PricesPanel from "./components/PricesPanel";
 
 export default function App() {
   const [lang, setLang] = useState(() => localStorage.getItem("fridgemate_lang") || "en");
@@ -19,6 +20,8 @@ export default function App() {
   const [presets, setPresets] = useState([]);
   const [history, setHistory] = useState([]);
   const [shoppingItems, setShoppingItems] = useState([]);
+  const [staples, setStaples] = useState([]);
+  const [priceDashboard, setPriceDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
   const [hasBackendError, setHasBackendError] = useState(false);
 
@@ -64,23 +67,47 @@ export default function App() {
     }
   }, []);
 
+  const loadStaples = useCallback(async () => {
+    try {
+      const data = await api.getStaples();
+      setStaples(data);
+    } catch {
+      // ignore if backend unavailable
+    }
+  }, []);
+
+  const loadPrices = useCallback(async () => {
+    try {
+      const data = await api.getPriceDashboard();
+      setPriceDashboard(data);
+    } catch {
+      // ignore if backend unavailable
+    }
+  }, []);
+
   useEffect(() => {
     loadItems();
     loadHistory();
     loadShopping();
+    loadStaples();
+    loadPrices();
     api
       .getPresets()
       .then(setPresets)
       .catch(() => {
         setHasBackendError(true);
       });
-  }, [loadItems, loadHistory, loadShopping]);
+  }, [loadItems, loadHistory, loadShopping, loadStaples, loadPrices]);
 
   const filteredItems = items.filter((item) => {
     if (zoneFilter !== "all" && item.storage_zone !== zoneFilter) return false;
     if (stateFilter !== "all" && item.item_state !== stateFilter) return false;
     return true;
   });
+
+  const openedItems = filteredItems.filter((i) => i.item_state === "opened");
+  const cookedItems = filteredItems.filter((i) => i.item_state === "cooked");
+  const sealedItems = filteredItems.filter((i) => i.item_state === "unopened");
 
   const handleCreateItem = async (payload) => {
     await api.createItem(payload);
@@ -132,30 +159,59 @@ export default function App() {
     setShowCookedModal(true);
   };
 
+  const renderSection = (numLabel, accentClass, title, list) => {
+    if (list.length === 0) return null;
+    return (
+      <section key={numLabel}>
+        <div className="section-header">
+          <div className="section-title-group">
+            <span className={`section-num ${accentClass}`}>{numLabel}</span>
+            <h2 className="section-heading">{title}</h2>
+          </div>
+          <span className="section-count">{t.itemsUnit(list.length)}</span>
+        </div>
+        <div className="item-list">
+          {list.map((item) => (
+            <ItemCard
+              key={item.id}
+              item={item}
+              t={t}
+              onOpenHalf={handleOpenHalf}
+              onFreeze={handleFreeze}
+              onCyclePortion={handleCyclePortion}
+              onConsume={handleConsume}
+            />
+          ))}
+        </div>
+      </section>
+    );
+  };
+
   return (
     <div className="app-shell">
       <header className="top-bar">
         <div className="top-bar-inner">
           <div className="brand">
+            <div className="brand-eyebrow">{t.mastheadEyebrow}</div>
             <h1>{t.appName}</h1>
             <p>{t.subtitle}</p>
           </div>
           <div className="top-actions">
             <button
               type="button"
-              className="btn btn-soft"
+              className="btn btn-masthead"
               onClick={() => openCookedModalWithDish("")}
             >
               {t.logCooked}
             </button>
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-masthead-cta"
               onClick={() => setShowAddModal(true)}
             >
               {t.addFood}
             </button>
-            <button type="button" className="btn btn-lang" onClick={toggleLanguage}>
+            <button type="button" className="btn btn-masthead" onClick={toggleLanguage}>
               {t.langToggle}
             </button>
           </div>
@@ -171,28 +227,35 @@ export default function App() {
             className={`tab-btn ${activeTab === "inventory" ? "active" : ""}`}
             onClick={() => setActiveTab("inventory")}
           >
-            {t.tabInventory} ({items.length})
+            01 // {t.tabInventory} ({items.length})
           </button>
           <button
             type="button"
             className={`tab-btn ${activeTab === "recipes" ? "active" : ""}`}
             onClick={() => setActiveTab("recipes")}
           >
-            {t.tabRecipes}
+            02 // {t.tabRecipes}
           </button>
           <button
             type="button"
             className={`tab-btn ${activeTab === "history" ? "active" : ""}`}
             onClick={() => setActiveTab("history")}
           >
-            {t.tabHistory} ({history.length})
+            03 // {t.tabHistory} ({history.length})
           </button>
           <button
             type="button"
             className={`tab-btn ${activeTab === "shopping" ? "active" : ""}`}
             onClick={() => setActiveTab("shopping")}
           >
-            {t.tabShopping} ({shoppingItems.length})
+            04 // {t.tabShopping} ({shoppingItems.length})
+          </button>
+          <button
+            type="button"
+            className={`tab-btn ${activeTab === "prices" ? "active" : ""}`}
+            onClick={() => setActiveTab("prices")}
+          >
+            05 // {t.tabPrices}
           </button>
         </nav>
 
@@ -222,9 +285,9 @@ export default function App() {
               <div className="filter-group">
                 {[
                   ["all", t.stateAll],
-                  ["unopened", t.stateUnopened],
                   ["opened", t.stateOpened],
                   ["cooked", t.stateCooked],
+                  ["unopened", t.stateUnopened],
                 ].map(([value, label]) => (
                   <button
                     key={value}
@@ -246,19 +309,11 @@ export default function App() {
                 <p>{t.emptyHint}</p>
               </div>
             ) : (
-              <section className="item-list">
-                {filteredItems.map((item) => (
-                  <ItemCard
-                    key={item.id}
-                    item={item}
-                    t={t}
-                    onOpenHalf={handleOpenHalf}
-                    onFreeze={handleFreeze}
-                    onCyclePortion={handleCyclePortion}
-                    onConsume={handleConsume}
-                  />
-                ))}
-              </section>
+              <div className="inventory-sections">
+                {renderSection("01 /", "accent-vermilion", t.secOpenedTitle, openedItems)}
+                {renderSection("02 /", "accent-vermilion", t.secCookedTitle, cookedItems)}
+                {renderSection("03 /", "accent-cobalt", t.secSealedTitle, sealedItems)}
+              </div>
             )}
           </>
         )}
@@ -284,10 +339,20 @@ export default function App() {
         {activeTab === "shopping" && (
           <ShoppingPanel
             shoppingItems={shoppingItems}
+            staples={staples}
             lang={lang}
             t={t}
             onRefreshShopping={loadShopping}
+            onRefreshStaples={loadStaples}
             onImportedToKitchen={handleImportedToKitchen}
+          />
+        )}
+
+        {activeTab === "prices" && (
+          <PricesPanel
+            dashboard={priceDashboard}
+            t={t}
+            onRefresh={loadPrices}
           />
         )}
 

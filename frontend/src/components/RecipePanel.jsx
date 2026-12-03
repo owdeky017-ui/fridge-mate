@@ -54,8 +54,8 @@ export default function RecipePanel({ items, lang, t, onLogDishFromRecipe }) {
   }
 
   return (
-    <section className="recipe-panel">
-      <div className="panel-card">
+    <section className="stack-section">
+      <div className="panel-card panel-card-dots riso-dots">
         <h2>{t.recipesTitle}</h2>
         <p className="muted-text">{t.recipesSubtitle}</p>
 
@@ -104,10 +104,17 @@ export default function RecipePanel({ items, lang, t, onLogDishFromRecipe }) {
       </div>
 
       {result && (
-        <div className="recipe-results">
+        <div className="stack-inner">
           {result.avoided_recent_dishes && result.avoided_recent_dishes.length > 0 && (
-            <div className="tip-banner" style={{ marginBottom: "12px" }}>
-              <strong>{t.avoidedBanner}</strong> {result.avoided_recent_dishes.join(" · ")}
+            <div className="avoid-banner riso-dots">
+              <div className="avoid-banner-head">NO-REPEAT // {t.avoidedBanner}</div>
+              <div className="avoid-tags">
+                {result.avoided_recent_dishes.map((dish, idx) => (
+                  <span key={`${dish}-${idx}`} className="avoid-stamp">
+                    {dish}
+                  </span>
+                ))}
+              </div>
             </div>
           )}
 
@@ -155,7 +162,7 @@ export default function RecipePanel({ items, lang, t, onLogDishFromRecipe }) {
 
                 <button
                   type="button"
-                  className="btn btn-soft-green recipe-log-btn"
+                  className="btn btn-cobalt recipe-log-btn"
                   onClick={() => onLogDishFromRecipe(recipe.title)}
                 >
                   {t.btnLogThisDish}

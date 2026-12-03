@@ -1,19 +1,20 @@
 # FridgeMate
 
-A full-stack shelf-life tracker, cooking history log, and grocery planner built for everyday shopping in Ireland (Lidl, Tesco, Dunnes) and home-cooked leftovers.
+A full-stack shelf-life tracker, cooking history log, grocery planner, and receipt/price book built for everyday shopping in Ireland (Aldi, Lidl, Tesco, Dunnes) and home-cooked leftovers.
 
 ## Features
 
-- **Three Storage Zones & Three States**: Track items across **Fridge**, **Freezer**, and **Pantry** in **Unopened (Sealed)**, **Opened / Half-Used**, and **Cooked Dish** states.
+- **Three Storage Zones & Three Separated Sections**: Track items across **Fridge**, **Freezer**, and **Pantry**, cleanly separated into **01 Opened & Half-Used**, **02 Cooked Dishes**, and **03 Sealed Retail Packs**.
 - **Irish Retail Sealed vs. Opened Presets**: Separate shelf-life defaults for unopened supermarket packaging and stricter post-opening fridge days.
 - **Smart State Transitions**:
-  - One-click **Mark Opened / Half** automatically tightens the expiry date to the shorter post-opening shelf life (never exceeding the original Use-By date).
+  - One-click **Open / Half** automatically tightens the expiry date to the shorter post-opening shelf life (never exceeding the original Use-By date).
   - One-click **Move to Freezer** shifts the item to the freezer and extends its shelf life.
 - **One-Stop Cooked Dish & History Logging**: Log a cooked dish (with or without leftovers), automatically save it to **Cooking History**, and update used/half-used ingredients in a single SQLite transaction.
 - **7-Day No-Repeat Recipe Suggestions**: Recommends 3 quick meals prioritizing expiring items while automatically avoiding dishes cooked in the last 7 days (supports any OpenAI-compatible API via `backend/.env`, plus a built-in local matcher).
-- **Shelf-Life-Paced Grocery Planner & One-Click Fridge Import**: Plan 3, 5, or 7-day shops that put perishable greens/fish on Day 1–2 and longer-keeping items later, skip ingredients already in your kitchen, check items off in-store, and import checked items straight into kitchen inventory.
+- **Frequent Staples & Shelf-Life-Paced Grocery Planner**: Save your regular Aldi / Lidl / Tesco / Dunnes staples for one-click rebuy, generate 3/5/7-day shelf-life-paced shopping plans, check items off in-store, and import checked items straight into kitchen inventory.
+- **Two-Layer Receipt & Price Book (€)**: Log supermarket receipt totals in 3 seconds to track 7-day/monthly spend by store, with an optional collapsible drawer to record key item prices and surface the lowest historical store price.
 - **Calendar Reminders (`.ics`)**: Export an RFC 5545 `.ics` alert for any item so your phone reminds you even when the PC is off.
-- **Bilingual UI (EN / 中文)**: Instant language toggle in the header.
+- **Editorial Print UI & Bilingual Toggle (EN / 中文)**: Risograph × hard-edge editorial aesthetic with instant language switching.
 
 ## Tech Stack
 

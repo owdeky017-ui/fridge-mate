@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import settings
 from .database import init_db
-from .routers import history, items, presets, recipes, shopping
+from .routers import history, items, presets, prices, recipes, shopping, staples
 
 
 @asynccontextmanager
@@ -35,6 +35,8 @@ app.include_router(presets.router)
 app.include_router(recipes.router)
 app.include_router(history.router)
 app.include_router(shopping.router)
+app.include_router(staples.router)
+app.include_router(prices.router)
 
 
 @app.get("/api/health")

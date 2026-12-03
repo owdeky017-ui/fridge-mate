@@ -501,13 +501,13 @@ async def _call_ai_shopping_plan(
     )
     user_prompt = _build_plan_copy_prompt(payload, active_items, recent_dishes)
     system_prompt = (
-        "You are a practical grocery planner for a student living in Ireland (Lidl, Tesco, Dunnes). "
+        "You are a practical grocery planner for a student living in Ireland (Aldi, Lidl, Tesco, Dunnes). "
         f"{lang_instruction} "
         "Avoid duplicating items already well-stocked in the user's fridge and avoid repeating recent dishes. "
         "Return ONLY valid JSON with this exact shape: "
         '{"meal_outline": [{"day_range": "Day 1-2", "dish": "...", "shelf_note": "..."}], '
         '"recommended_items": [{"name": "...", "category": "meat|seafood|dairy|produce|pantry|other", '
-        '"store": "Lidl|Tesco|Dunnes|Asian Market", "quantity_hint": "1 pack", '
+        '"store": "Aldi|Lidl|Tesco|Dunnes|Asian Market", "quantity_hint": "1 pack", '
         '"storage_zone": "fridge|freezer|pantry", "unopened_days": 6, "opened_days": 2, '
         '"freezer_days": 60, "reason": "..."}]}.'
     )

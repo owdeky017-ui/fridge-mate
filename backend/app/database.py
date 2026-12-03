@@ -76,6 +76,61 @@ def init_db() -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS staple_items (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                category TEXT NOT NULL DEFAULT 'other',
+                store TEXT NOT NULL DEFAULT 'Aldi',
+                quantity_hint TEXT NOT NULL DEFAULT '',
+                storage_zone TEXT NOT NULL DEFAULT 'fridge',
+                unopened_days INTEGER NOT NULL DEFAULT 6,
+                opened_days INTEGER NOT NULL DEFAULT 3,
+                freezer_days INTEGER NOT NULL DEFAULT 60,
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS receipts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                store TEXT NOT NULL DEFAULT 'Aldi',
+                total_eur REAL NOT NULL,
+                purchased_date TEXT NOT NULL,
+                notes TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_receipts_date
+            ON receipts (purchased_date DESC, id DESC)
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS price_entries (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                receipt_id INTEGER,
+                item_name TEXT NOT NULL,
+                store TEXT NOT NULL DEFAULT 'Aldi',
+                price_eur REAL NOT NULL,
+                unit_hint TEXT NOT NULL DEFAULT '',
+                purchased_date TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (receipt_id) REFERENCES receipts(id) ON DELETE CASCADE
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_price_entries_item
+            ON price_entries (item_name, purchased_date DESC)
+            """
+        )
         conn.commit()
 
 

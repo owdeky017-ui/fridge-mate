@@ -172,6 +172,60 @@ export const api = {
     });
   },
 
+  getStaples() {
+    return request("/api/staples");
+  },
+
+  createStaple(payload) {
+    return request("/api/staples", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteStaple(id) {
+    return request(`/api/staples/${id}`, {
+      method: "DELETE",
+    });
+  },
+
+  pushStaplesToShopping(stapleIds = null) {
+    return request("/api/staples/to-shopping", {
+      method: "POST",
+      body: JSON.stringify({ staple_ids: stapleIds }),
+    });
+  },
+
+  getPriceDashboard() {
+    return request("/api/prices/summary");
+  },
+
+  createReceipt(payload) {
+    return request("/api/prices/receipts", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteReceipt(id) {
+    return request(`/api/prices/receipts/${id}`, {
+      method: "DELETE",
+    });
+  },
+
+  createPriceEntry(payload) {
+    return request("/api/prices/entries", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deletePriceEntry(id) {
+    return request(`/api/prices/entries/${id}`, {
+      method: "DELETE",
+    });
+  },
+
   getIcsUrl(id) {
     return `${API_BASE}/api/items/${id}/ics`;
   },

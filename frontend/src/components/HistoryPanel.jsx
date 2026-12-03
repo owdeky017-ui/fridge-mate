@@ -27,7 +27,7 @@ export default function HistoryPanel({ history, t, onAddHistory, onDeleteHistory
 
   return (
     <section className="stack-section">
-      <div className="panel-card">
+      <div className="panel-card panel-card-dots riso-dots">
         <h2>{t.historyTitle}</h2>
         <p className="muted-text">{t.historySubtitle}</p>
 
@@ -60,22 +60,39 @@ export default function HistoryPanel({ history, t, onAddHistory, onDeleteHistory
       {history.length === 0 ? (
         <div className="empty-box">{t.historyEmpty}</div>
       ) : (
-        <div className="item-list">
+        <div className="item-list" style={{ borderTop: "2px solid var(--ink)" }}>
           {history.map((entry) => (
-            <article key={entry.id} className="item-card">
-              <div className="item-header">
-                <div>
-                  <h3 className="item-name">{entry.dish_name}</h3>
-                  <div className="badge-row">
-                    <span className="badge badge-neutral">
-                      {entry.cooked_date} · {t.historyDaysAgo(entry.days_ago)}
-                    </span>
-                    {entry.days_ago <= 7 && (
-                      <span className="badge badge-state-opened">{t.historyRecentBadge}</span>
-                    )}
-                    {entry.had_leftovers && (
-                      <span className="badge badge-state-cooked">{t.historyLeftoverBadge}</span>
-                    )}
+            <article key={entry.id} className="item-row">
+              <div className="item-row-main">
+                <div className="item-left">
+                  <div
+                    className={`big-countdown ${
+                      entry.days_ago <= 7 ? "urgency-urgent" : "urgency-fresh"
+                    }`}
+                  >
+                    {String(entry.days_ago).padStart(2, "0")}D
+                  </div>
+                  <div className="item-info">
+                    <div className="item-title-line">
+                      <h3 className="item-name">{entry.dish_name}</h3>
+                      {entry.days_ago <= 7 && (
+                        <span className="store-stamp state-stamp-opened">
+                          {t.historyRecentBadge}
+                        </span>
+                      )}
+                      {entry.had_leftovers && (
+                        <span className="store-stamp state-stamp-cooked">
+                          {t.historyLeftoverBadge}
+                        </span>
+                      )}
+                    </div>
+                    <div className="item-meta">
+                      <span>
+                        {entry.cooked_date} // {t.historyDaysAgo(entry.days_ago)}
+                        {entry.ingredients_used ? ` // ${entry.ingredients_used}` : ""}
+                      </span>
+                    </div>
+                    {entry.notes && <p className="item-notes">{entry.notes}</p>}
                   </div>
                 </div>
                 <button
@@ -86,12 +103,6 @@ export default function HistoryPanel({ history, t, onAddHistory, onDeleteHistory
                   {t.btnDelete}
                 </button>
               </div>
-              {entry.ingredients_used && (
-                <p className="item-meta">
-                  <span>{entry.ingredients_used}</span>
-                </p>
-              )}
-              {entry.notes && <p className="item-notes">{entry.notes}</p>}
             </article>
           ))}
         </div>
