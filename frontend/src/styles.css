@@ -48,18 +48,21 @@ select {
 input[type="date"] {
   -webkit-appearance: none;
   appearance: none;
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   min-width: 0;
   max-width: 100%;
   min-height: 42px;
-  line-height: 1.2;
-  text-align: left;
+  line-height: 1;
+  text-align: center;
   border-radius: 0;
 }
 
 input[type="date"]::-webkit-date-and-time-value {
-  text-align: left;
+  text-align: center;
+  margin: 0 auto;
 }
 
 /* Risograph halftone dot texture */
@@ -1590,6 +1593,11 @@ input[type="date"]::-webkit-date-and-time-value {
 
 /* Mobile / iPhone 16 Pro Optimized Experience */
 @media (max-width: 768px) {
+  body {
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+
   .label-desktop,
   .hide-mobile,
   .brand-eyebrow,
@@ -1608,30 +1616,30 @@ input[type="date"]::-webkit-date-and-time-value {
 
   /* Slim single-row masthead */
   .top-bar-inner {
-    padding: 10px 14px;
+    padding: 9px 12px;
     flex-wrap: nowrap;
-    gap: 8px;
+    gap: 6px;
   }
 
   .brand h1 {
-    font-size: 1.25rem;
+    font-size: 1.08rem;
     margin: 0;
   }
 
   .top-actions {
     flex-wrap: nowrap;
-    gap: 6px;
+    gap: 5px;
   }
 
   .top-actions .btn {
-    padding: 7px 9px;
-    font-size: 0.72rem;
-    min-height: 36px;
+    padding: 5px 8px;
+    font-size: 0.68rem;
+    min-height: 32px;
   }
 
   /* Content padding & bottom nav clearance */
   .main-content {
-    padding: 12px 14px calc(92px + env(safe-area-inset-bottom));
+    padding: 10px 12px calc(86px + env(safe-area-inset-bottom));
   }
 
   /* Compact single-line press ticker */
@@ -1641,10 +1649,10 @@ input[type="date"]::-webkit-date-and-time-value {
     white-space: nowrap;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
-    padding: 6px 0 10px;
-    margin-bottom: 12px;
-    gap: 12px;
-    font-size: 0.72rem;
+    padding: 4px 0 8px;
+    margin-bottom: 10px;
+    gap: 10px;
+    font-size: 0.66rem;
   }
 
   .press-ticker::-webkit-scrollbar {
@@ -1653,20 +1661,20 @@ input[type="date"]::-webkit-date-and-time-value {
 
   .ticker-metrics {
     flex-wrap: nowrap;
-    gap: 10px;
+    gap: 8px;
   }
 
   .ticker-num {
-    font-size: 0.96rem;
+    font-size: 0.86rem;
   }
 
   /* Swipeable horizontal filter strips */
   .filter-bar {
     flex-direction: column;
     align-items: stretch;
-    gap: 8px;
-    padding-bottom: 10px;
-    margin-bottom: 14px;
+    gap: 6px;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
   }
 
   .filter-group {
@@ -1683,99 +1691,150 @@ input[type="date"]::-webkit-date-and-time-value {
 
   .filter-pill {
     flex-shrink: 0;
-    padding: 6px 11px;
-    min-height: 34px;
+    padding: 4px 9px;
+    font-size: 0.7rem;
+    min-height: 30px;
   }
 
   /* Tight horizontal food rows — scannable 6-7 items per screen */
   .inventory-sections {
-    gap: 20px;
+    gap: 16px;
+  }
+
+  .section-num {
+    font-size: 0.72rem;
   }
 
   .section-heading {
-    font-size: 1.05rem;
+    font-size: 0.94rem;
+  }
+
+  .section-count {
+    font-size: 0.68rem;
   }
 
   .item-row {
-    padding: 11px 0;
+    padding: 9px 0;
   }
 
   .item-row-main {
     flex-direction: row;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
   }
 
   .item-left {
-    gap: 10px;
+    gap: 8px;
     align-items: center;
   }
 
   .big-countdown {
-    font-size: 1.25rem;
-    min-width: 48px;
+    font-size: 1.06rem;
+    min-width: 42px;
   }
 
   .item-name {
-    font-size: 0.95rem;
+    font-size: 0.86rem;
   }
 
   .store-stamp {
-    font-size: 0.64rem;
-    padding: 1px 5px;
+    font-size: 0.6rem;
+    padding: 1px 4px;
   }
 
   .item-meta {
-    font-size: 0.7rem;
+    font-size: 0.65rem;
+  }
+
+  .item-notes {
+    font-size: 0.74rem;
   }
 
   .item-primary-controls {
-    gap: 5px;
+    gap: 4px;
+  }
+
+  .btn {
+    padding: 6px 10px;
+    font-size: 0.7rem;
   }
 
   .btn-stamp {
-    min-height: 36px;
-    padding: 6px 9px;
-    font-size: 0.72rem;
+    min-height: 32px;
+    padding: 5px 8px;
+    font-size: 0.68rem;
   }
 
   .btn-more {
-    width: 34px;
-    height: 36px;
+    width: 30px;
+    height: 32px;
+    font-size: 0.72rem;
   }
 
   .item-secondary-tray .btn {
-    min-height: 38px;
-    font-size: 0.74rem;
+    min-height: 34px;
+    font-size: 0.68rem;
     flex: 1 1 auto;
   }
 
-  /* Prevent iOS Safari auto-zoom and horizontal overflow on inputs/selects */
+  /* Crisp proportional 14px inputs on iPhone (auto-zoom prevented via viewport) */
   input:not([type="checkbox"]),
   select,
   textarea {
-    font-size: 16px !important;
+    font-size: 14px !important;
     min-width: 0;
     max-width: 100%;
     width: 100%;
   }
 
+  input[type="date"] {
+    min-height: 38px;
+    height: 38px;
+    padding: 0 8px;
+  }
+
   .panel-card {
-    padding: 14px;
+    padding: 12px;
     overflow: hidden;
   }
 
+  .panel-card h2,
+  .modal-header h2 {
+    font-size: 1rem;
+  }
+
+  .muted-text,
+  .recipe-line,
+  .recipe-steps,
+  .tip-banner,
+  .checkbox-row {
+    font-size: 0.78rem;
+  }
+
+  .recipe-card {
+    padding: 12px;
+  }
+
+  .recipe-card-head h3 {
+    font-size: 0.94rem;
+  }
+
+  .select-chip {
+    font-size: 0.74rem;
+    padding: 5px 8px;
+  }
+
   .spend-value {
-    font-size: 1.08rem;
+    font-size: 0.96rem;
   }
 
   .spend-label {
-    font-size: 0.64rem;
+    font-size: 0.6rem;
   }
 
   .receipt-amount {
-    min-width: 72px;
-    font-size: 1.08rem;
+    min-width: 64px;
+    font-size: 0.96rem;
   }
 
   /* Bottom-sheet modals for thumb reach */
@@ -1793,7 +1852,7 @@ input[type="date"]::-webkit-date-and-time-value {
     border-bottom: none;
     border-top: 3px solid var(--ink);
     box-shadow: none;
-    padding: 16px 14px calc(22px + env(safe-area-inset-bottom));
+    padding: 14px 12px calc(18px + env(safe-area-inset-bottom));
   }
 
   /* Swipeable preset chips inside modals so form stays visible */
@@ -1811,19 +1870,26 @@ input[type="date"]::-webkit-date-and-time-value {
 
   .preset-chip {
     flex-shrink: 0;
-    padding: 7px 10px;
+    padding: 5px 8px;
+    font-size: 0.7rem;
   }
 
   /* Keep compact 2-col pairs in modals & receipt totals */
   .form-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 8px;
   }
 
   .form-span-2 {
     grid-column: span 2;
   }
 
+  .form-field {
+    font-size: 0.68rem;
+  }
+
+  .form-field input,
+  .form-field select,
   .receipt-form-grid input,
   .receipt-form-grid select,
   .inline-price-row input,
@@ -1831,8 +1897,8 @@ input[type="date"]::-webkit-date-and-time-value {
   .inline-form-grid select,
   .staple-form-grid input,
   .staple-form-grid select {
-    height: 44px;
-    padding: 0 10px;
+    height: 38px;
+    padding: 0 8px;
   }
 
   .receipt-form-grid {
@@ -1846,13 +1912,14 @@ input[type="date"]::-webkit-date-and-time-value {
   }
 
   .receipt-submit-btn {
-    min-height: 44px;
+    min-height: 40px;
   }
 
   .btn-collapse-toggle {
     width: 100%;
     text-align: left;
-    min-height: 40px;
+    min-height: 36px;
+    font-size: 0.72rem;
   }
 
   .inline-form-grid,
@@ -1863,7 +1930,7 @@ input[type="date"]::-webkit-date-and-time-value {
 
   .inline-form-grid button,
   .staple-form-grid button {
-    min-height: 42px;
+    min-height: 38px;
   }
 
   /* Fixed 5-Tab Bottom Navigation Bar */
@@ -1886,15 +1953,15 @@ input[type="date"]::-webkit-date-and-time-value {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    padding: 8px 2px 7px;
-    min-height: 56px;
+    gap: 2px;
+    padding: 6px 2px 5px;
+    min-height: 50px;
     border: none;
     border-right: 1px solid rgba(18, 32, 77, 0.16);
     background: transparent;
     color: var(--ink);
     font-family: var(--font-mono);
-    font-size: 0.66rem;
+    font-size: 0.62rem;
     font-weight: 800;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
@@ -1905,8 +1972,8 @@ input[type="date"]::-webkit-date-and-time-value {
   }
 
   .mobile-nav-item svg {
-    width: 19px;
-    height: 19px;
+    width: 17px;
+    height: 17px;
   }
 
   .mobile-nav-item.active {
