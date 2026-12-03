@@ -1,13 +1,12 @@
 """AI recipe suggestion service (OpenAI-compatible) with detailed prep/marinade/cook steps,
 strict ml seasoning measurements, and Indesit 6-level hob heat guidance (levels 1-6)."""
 
-import json
 import re
 from typing import Dict, List, Tuple
-import httpx
 
 from ..config import settings
 from ..schemas import ItemResponse, RecipeIdea, RecipeSuggestResponse
+from .ai_client import call_ai_json
 
 # Built-in student-friendly detailed recipes (ml measurements + Indesit 1-6 hob levels)
 LOCAL_RECIPES: List[Dict[str, object]] = [
@@ -536,20 +535,12 @@ def _local_fallback_recipes(
     return ideas
 
 
-def _extract_json_block(raw_text: str) -> dict:
-    cleaned = raw_text.strip()
-    fence_match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", cleaned, re.DOTALL)
-    if fence_match:
-        cleaned = fence_match.group(1)
-    return json.loads(cleaned)
-
-
 async def _call_ai_recipes(
     items: List[ItemResponse],
     language: str,
     preference: str,
     avoided_recent_dishes: List[str],
-) -> List[RecipeIdea]:
+) -> Tuple[List[RecipeIdea], str]:
     lang_instruction = (
         "Respond strictly in Simplified Chinese (简体中文)."
         if language == "zh"
@@ -572,27 +563,12 @@ async def _call_ai_recipes(
         '"leftover_tip": "..."}]}.'
     )
 
-    url = f"{settings.ai_base_url}/chat/completions"
-    headers = {
-        "Authorization": f"Bearer {settings.ai_api_key}",
-        "Content-Type": "application/json",
-    }
-    body = {
-        "model": settings.ai_model,
-        "temperature": 0.6,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
-    }
-
-    async with httpx.AsyncClient(timeout=45.0) as client:
-        response = await client.post(url, headers=headers, json=body)
-        response.raise_for_status()
-        data = response.json()
-
-    content = data["choices"][0]["message"]["content"]
-    parsed = _extract_json_block(content)
+    parsed, used_model = await call_ai_json(
+        system_prompt=system_prompt,
+        user_prompt=user_prompt,
+        temperature=0.6,
+        timeout=45.0,
+    )
     raw_recipes = parsed.get("recipes", [])
 
     ideas: List[RecipeIdea] = []
@@ -611,7 +587,7 @@ async def _call_ai_recipes(
         )
     if not ideas:
         raise ValueError("AI returned an empty recipe list.")
-    return ideas
+    return ideas, used_model
 
 
 async def suggest_recipes(
@@ -639,13 +615,13 @@ async def suggest_recipes(
         )
 
     try:
-        ai_recipes = await _call_ai_recipes(
+        ai_recipes, used_model = await _call_ai_recipes(
             items, language, preference, avoided_recent_dishes
         )
         notice = (
-            f"已通过 AI（{settings.ai_model}）按 ml 量勺与 Indesit 1–6 档位生成完整步骤，并避开近 7 天做过的菜。"
+            f"已通过 AI（{used_model}）按 ml 量勺与 Indesit 1–6 档位生成完整步骤，并避开近 7 天做过的菜。"
             if language == "zh"
-            else f"Generated detailed ml + Indesit 1-6 hob recipes live with AI ({settings.ai_model}), avoiding recent dishes."
+            else f"Generated detailed ml + Indesit 1-6 hob recipes live with AI ({used_model}), avoiding recent dishes."
         )
         return RecipeSuggestResponse(
             mode="ai",
@@ -655,11 +631,12 @@ async def suggest_recipes(
             recipes=ai_recipes,
             copy_prompt=copy_prompt,
         )
-    except Exception:
+    except Exception as exc:
+        reason = str(exc)
         notice = (
-            "AI 接口调用失败（可能是 Key 无效、额度不足或网络超时），已自动降级为本地详细菜谱（ml 量勺 + Indesit 1–6 档）。"
+            f"AI 接口调用失败（{reason}），已自动降级为本地详细菜谱（ml 量勺 + Indesit 1–6 档）。"
             if language == "zh"
-            else "AI request failed (invalid key, quota limit, or network timeout) — fell back to detailed local recipes (ml + Indesit 1-6 hob)."
+            else f"AI request failed ({reason}) — fell back to detailed local recipes (ml + Indesit 1-6 hob)."
         )
         return RecipeSuggestResponse(
             mode="local_fallback",

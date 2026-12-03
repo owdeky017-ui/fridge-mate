@@ -1,11 +1,8 @@
 """Grocery planning (AI + shelf-life-aware local fallback) and shopping list management."""
 
 from datetime import date, datetime, timedelta, timezone
-import json
-import re
 import sqlite3
 from typing import Dict, List, Optional
-import httpx
 
 from ..config import settings
 from ..database import get_db
@@ -19,6 +16,7 @@ from ..schemas import (
     ShoppingPlanRequest,
     ShoppingPlanResponse,
 )
+from .ai_client import call_ai_json
 from .items_service import _row_to_item
 
 
@@ -487,19 +485,11 @@ def _build_plan_copy_prompt(
     )
 
 
-def _extract_json_block(raw_text: str) -> dict:
-    cleaned = raw_text.strip()
-    fence_match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", cleaned, re.DOTALL)
-    if fence_match:
-        cleaned = fence_match.group(1)
-    return json.loads(cleaned)
-
-
 async def _call_ai_shopping_plan(
     payload: ShoppingPlanRequest,
     active_items: List[ItemResponse],
     recent_dishes: List[str],
-) -> tuple[List[PlannedMealDay], List[ShoppingItemCreate]]:
+) -> tuple[List[PlannedMealDay], List[ShoppingItemCreate], str]:
     lang_instruction = (
         "Respond strictly in Simplified Chinese (简体中文)."
         if payload.language == "zh"
@@ -518,27 +508,12 @@ async def _call_ai_shopping_plan(
         '"freezer_days": 60, "reason": "..."}]}.'
     )
 
-    url = f"{settings.ai_base_url}/chat/completions"
-    headers = {
-        "Authorization": f"Bearer {settings.ai_api_key}",
-        "Content-Type": "application/json",
-    }
-    body = {
-        "model": settings.ai_model,
-        "temperature": 0.6,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
-    }
-
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        response = await client.post(url, headers=headers, json=body)
-        response.raise_for_status()
-        data = response.json()
-
-    content = data["choices"][0]["message"]["content"]
-    parsed = _extract_json_block(content)
+    parsed, used_model = await call_ai_json(
+        system_prompt=system_prompt,
+        user_prompt=user_prompt,
+        temperature=0.6,
+        timeout=45.0,
+    )
 
     outline = [
         PlannedMealDay(
@@ -558,7 +533,7 @@ async def _call_ai_shopping_plan(
             ShoppingItemCreate(
                 name=str(raw.get("name", "Grocery Item")),
                 category=str(raw.get("category", "other")),
-                store=str(raw.get("store", "Lidl")),
+                store=str(raw.get("store", "Aldi")),
                 quantity_hint=str(raw.get("quantity_hint", "")),
                 storage_zone=zone,
                 unopened_days=max(1, min(365, int(raw.get("unopened_days", 6)))),
@@ -569,7 +544,7 @@ async def _call_ai_shopping_plan(
         )
     if not outline or not rec_items:
         raise ValueError("AI returned an incomplete shopping plan.")
-    return outline, rec_items
+    return outline, rec_items, used_model
 
 
 def _find_logged_lowest_prices() -> Dict[str, tuple[float, str]]:
@@ -715,16 +690,16 @@ async def generate_shopping_plan(
         )
 
     try:
-        outline, rec_items = await _call_ai_shopping_plan(
+        outline, rec_items, used_model = await _call_ai_shopping_plan(
             payload, active_items, recent_dishes
         )
         rec_items = _annotate_with_logged_price(
             rec_items, is_zh=(payload.language == "zh")
         )
         notice = (
-            f"已通过 AI（{settings.ai_model}）结合冰箱库存与近 7 天做菜记录生成 {payload.days} 天买菜规划。"
+            f"已通过 AI（{used_model}）结合冰箱库存与近 7 天做菜记录生成 {payload.days} 天买菜规划。"
             if payload.language == "zh"
-            else f"Generated a {payload.days}-day grocery plan live with AI ({settings.ai_model})."
+            else f"Generated a {payload.days}-day grocery plan live with AI ({used_model})."
         )
         return ShoppingPlanResponse(
             mode="ai",
@@ -736,14 +711,15 @@ async def generate_shopping_plan(
             recommended_items=rec_items,
             copy_prompt=copy_prompt,
         )
-    except Exception:
+    except Exception as exc:
         outline, rec_items, skipped = _local_shopping_plan(
             payload, active_items, recent_dishes
         )
+        reason = str(exc)
         notice = (
-            "AI 接口调用失败，已自动降级为本地耐放度买菜规划。"
+            f"AI 接口调用失败（{reason}），已自动降级为本地耐放度买菜规划。"
             if payload.language == "zh"
-            else "AI request failed — fell back to the local shelf-life-paced grocery planner."
+            else f"AI request failed ({reason}) — fell back to the local shelf-life-paced grocery planner."
         )
         return ShoppingPlanResponse(
             mode="local_fallback",

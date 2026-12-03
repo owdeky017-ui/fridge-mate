@@ -2,26 +2,17 @@
 into structured food items for user review before saving to the database."""
 
 from datetime import date, timedelta
-import json
 import re
-from typing import List
-import httpx
+from typing import List, Tuple
 
 from ..config import settings
 from ..presets import PRESETS
 from ..schemas import ItemCreate, ParseItemsRequest, ParseItemsResponse
+from .ai_client import call_ai_json
 
 
 def _iso_plus(days: int) -> str:
     return (date.today() + timedelta(days=days)).isoformat()
-
-
-def _extract_json_block(raw_text: str) -> dict:
-    cleaned = raw_text.strip()
-    fence_match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", cleaned, re.DOTALL)
-    if fence_match:
-        cleaned = fence_match.group(1)
-    return json.loads(cleaned)
 
 
 def _detect_store_in_text(text: str, default_store: str) -> str:
@@ -130,7 +121,7 @@ def _local_parse_items(payload: ParseItemsRequest) -> List[ItemCreate]:
     return results[:20]
 
 
-async def _call_ai_parse_items(payload: ParseItemsRequest) -> List[ItemCreate]:
+async def _call_ai_parse_items(payload: ParseItemsRequest) -> Tuple[List[ItemCreate], str]:
     today_str = date.today().isoformat()
     lang_hint = (
         "Keep item names concise in Simplified Chinese (matching what the user said)."
@@ -163,27 +154,12 @@ async def _call_ai_parse_items(payload: ParseItemsRequest) -> List[ItemCreate]:
         '"opened_shelf_days": 3, "freezer_shelf_days": 60, "notes": "..."}]}'
     )
 
-    url = f"{settings.ai_base_url}/chat/completions"
-    headers = {
-        "Authorization": f"Bearer {settings.ai_api_key}",
-        "Content-Type": "application/json",
-    }
-    body = {
-        "model": settings.ai_model,
-        "temperature": 0.2,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": payload.text.strip()},
-        ],
-    }
-
-    async with httpx.AsyncClient(timeout=35.0) as client:
-        response = await client.post(url, headers=headers, json=body)
-        response.raise_for_status()
-        data = response.json()
-
-    content = data["choices"][0]["message"]["content"]
-    parsed = _extract_json_block(content)
+    parsed, used_model = await call_ai_json(
+        system_prompt=system_prompt,
+        user_prompt=payload.text.strip(),
+        temperature=0.2,
+        timeout=35.0,
+    )
     raw_items = parsed.get("items", [])
 
     items: List[ItemCreate] = []
@@ -218,7 +194,7 @@ async def _call_ai_parse_items(payload: ParseItemsRequest) -> List[ItemCreate]:
 
     if not items:
         raise ValueError("AI parsed zero items.")
-    return items
+    return items, used_model
 
 
 async def parse_natural_items(payload: ParseItemsRequest) -> ParseItemsResponse:
@@ -232,18 +208,19 @@ async def parse_natural_items(payload: ParseItemsRequest) -> ParseItemsResponse:
         return ParseItemsResponse(mode="local_fallback", notice=notice, items=items)
 
     try:
-        items = await _call_ai_parse_items(payload)
+        items, used_model = await _call_ai_parse_items(payload)
         notice = (
-            f"已用 AI（{settings.ai_model}）拆解成 {len(items)} 样食材，请核对名称/状态/日期无误后再确认入库。"
+            f"已用 AI（{used_model}）拆解成 {len(items)} 样食材，请核对名称/状态/日期无误后再确认入库。"
             if payload.language == "zh"
-            else f"Parsed {len(items)} items with AI ({settings.ai_model}). Check everything below before saving."
+            else f"Parsed {len(items)} items with AI ({used_model}). Check everything below before saving."
         )
         return ParseItemsResponse(mode="ai", notice=notice, items=items)
-    except Exception:
+    except Exception as exc:
         items = _local_parse_items(payload)
+        reason = str(exc)
         notice = (
-            "AI 解析暂时失败，已切换本地规则拆解，请核对修改后点确认入库。"
+            f"AI 解析失败（{reason}），已切换本地规则拆解，请核对修改后点确认入库。"
             if payload.language == "zh"
-            else "AI parsing failed — fell back to local splitting. Please review before saving."
+            else f"AI parsing failed ({reason}) — fell back to local splitting. Please review before saving."
         )
         return ParseItemsResponse(mode="local_fallback", notice=notice, items=items)
